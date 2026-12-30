@@ -1,0 +1,26 @@
+{# 对比任务状态片段（HTMX 轮询区域）DEV-32 T8；T9 在此基础上扩展完整结果展示 #}
+<div class="compare-progress" data-status="{{ status }}">
+{% if status == 'queued' %}
+  <span class="status-badge status-starting">排队中</span>
+  <span>已提交，等待执行</span>
+{% elif status == 'running' %}
+  <span class="status-badge status-running">运行中</span>
+  <span>对比分析进行中</span>
+{% elif status == 'succeeded' %}
+  <span class="status-badge status-running">已完成</span>
+  {% if duration_ms is not none %}<span>耗时 {{ duration_ms }}ms</span>{% endif %}
+  {% if summary %}<div class="compare-summary" style="width:100%;margin:8px 0 0;">{{ summary }}</div>{% endif %}
+  {% if item_count %}<div class="compare-item-count">共 {{ item_count }} 条对比结论</div>{% endif %}
+{% elif status == 'failed' %}
+  <span class="status-badge status-error">失败</span>
+  {% if error_stage %}<span class="chip warn">阶段: {{ error_stage }}</span>{% endif %}
+  {% if error_kind %}<span class="chip warn">原因: {{ error_kind }}</span>{% endif %}
+  {% if error_detail %}<span class="chip warn">详情: {{ error_detail[:120] }}</span>{% endif %}
+{% elif status == 'interrupted' %}
+  <span class="status-badge status-gapped">已中断</span>
+  <span>上次运行中断（应用重启时标记），可重新对比</span>
+{% endif %}
+</div>
+{% if hx_poll and status not in ('queued', 'running') %}
+<script>location.reload();</script>
+{% endif %}

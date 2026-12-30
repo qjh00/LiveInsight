@@ -1,0 +1,63 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "liveinsight"
+version = "0.1.0"
+description = "LiveInsight - 直播运营智能分析助手（播后复盘证据助手）"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+authors = [{ name = "Qinjinghui" }]
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.2",
+    "python-dotenv>=1.0",
+    "python-multipart>=0.0.9",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "pyyaml>=6.0",
+    "jinja2>=3.1",
+    "markdown-it-py>=3.0",
+    "reportlab>=4.0",
+    "python-pptx>=0.6.23",
+    "lark-oapi>=1.9.0",
+    "brotli>=1.0",       # B站 WS proto=3 压缩解压（DANMU_MSG_MIRROR 主流格式）
+    "openpyxl>=3.1",     # Excel(.xlsx) 导入适配器（三大必需格式之一）
+]
+
+[project.optional-dependencies]
+col = [
+    "playwright>=1.43",  # FR-COL-002 真实 Playwright 采集器（Docker 默认不装省 166MB）
+]
+video = [
+    "opencv-python>=4.5",          # 视频抽帧与时长/尺寸校验
+    "rapidocr-onnxruntime>=1.4.4", # DEV-48 本地 RapidOCR 中文 OCR（不上传外部服务）
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "httpx>=0.27",   # 保留给 lark-oapi 等使用 httpx 0.x 的依赖
+    "httpx2>=2.0",   # starlette.testclient 优先使用 httpx2，消除旧版兼容弃用警告
+    "playwright>=1.43",  # pytest 1439 覆盖 playwright_collector 骨架
+    "pytest-playwright>=0.10",  # tests/e2e 的 page 夹具（conftest 覆盖为系统 Edge）
+]
+
+[project.scripts]
+liveinsight = "liveinsight.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/liveinsight"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra"
+markers = [
+    "integration: marks tests as integration tests (deselect with '-m \"not integration\"')",
+]

@@ -1,0 +1,25 @@
+{# DEV-31 T7：多轮追问问答面板（提问 / 轮询 / 引用展示 / 追问历史），挂分析页底部。
+   DEV-37 R-37-07：历史折叠——旧轮折叠为摘要行（<details>），最新轮展开；未终态轮次永不折叠。
+   提交走 hx-post（请求头令牌由页面 hx-headers 统一下发）；整面板随提交整体刷新，
+   未终态轮次由 _qa_turn.html 自带轮询。安全边界：全部 {{ }} 自动转义，禁用跳过转义的 safe 过滤器。 #}
+<div class="card qa-panel" id="qa-panel">
+  <h2>问答（多轮追问）</h2>
+  <form hx-post="/qa/ask" hx-target="#qa-panel" hx-swap="outerHTML">
+    <textarea name="question" rows="2" placeholder="针对当前场次与范围提问；同范围内可连续追问" required></textarea>
+    <input type="hidden" name="session_id" value="{{ qa_panel.session_id }}">
+    <input type="hidden" name="from_at" value="{{ qa_panel.from_at }}">
+    <input type="hidden" name="to_at" value="{{ qa_panel.to_at }}">
+    <button class="btn" type="submit">提问</button>
+  </form>
+  {% if qa_panel.error %}
+  <div class="qa-error">{{ qa_panel.error }}</div>
+  {% endif %}
+  <div id="qa-history">
+    {% for turn in qa_panel.turns %}
+      {% set turn_collapsed = (not loop.last) and (turn.status not in ('queued', 'running')) %}
+      {% include 'analysis/_qa_turn.html' %}
+    {% else %}
+    <p class="qa-empty">还没有问答记录。提交问题后，回答与证据引用会显示在这里。</p>
+    {% endfor %}
+  </div>
+</div>

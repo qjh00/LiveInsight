@@ -1,0 +1,442 @@
+{# DEV-41 R-41-04/07：数据与评论页（/data）。
+   只负责当前场次的数据接入与查看：全局采集概览、当前场次信息、评论概览、
+   上传评论文件、真实采集、实时雷达、批次历史、最近评论。
+   场次列表/筛选/新建/重命名已迁至 / 场次管理（sessions/manage.html）。 #}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据与评论 · LiveInsight</title>
+<style>
+{% autoescape false %}{% include 'partials/_theme.css' %}{% endautoescape %}
+
+  /* ========== 上传 / 概览 ========== */
+  .upload-result { font-size: 13px; color: #f56c6c; margin-top: 6px; min-height: 18px; }
+  .upload-banner { padding: 12px 16px; font-size: 13px; }
+  .upload-banner.ok { background: #f0f9eb; border-color: #e1f3d8; color: #3d7a1c; }
+  .upload-banner.fail { background: #fef0f0; border-color: #fde2e2; color: #c45656; }
+  .overview-summary { display: flex; flex-wrap: wrap; gap: 16px 24px; color: #606266; }
+  .overview-summary strong { color: #1f2d3d; font-size: 16px; }
+  .session-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .overview-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .overview-head h3 { margin: 0; }
+
+  /* ========== 评论行 ========== */
+  .comment-row {
+    display: flex; gap: 8px; align-items: flex-start;
+    padding: 8px 0; border-bottom: 1px solid #f2f6fc; font-size: 13px;
+  }
+  .comment-row:last-child { border-bottom: none; }
+  .comment-author { font-weight: 600; color: #409eff; flex-shrink: 0; }
+  .comment-content { color: #303133; flex: 1; word-break: break-word; white-space: pre-wrap; }
+  .comment-time { color: #c0c4cc; font-size: 12px; flex-shrink: 0; margin-left: auto; }
+
+  /* ========== 采集批次 ========== */
+  .batch-list { max-height: 400px; overflow-y: auto; }
+  .batch-list.collapsed { max-height: 260px; }
+  .batch-row {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    padding: 8px 10px; border-bottom: 1px solid #f2f6fc;
+    font-size: 13px; border-radius: 4px; transition: background 0.15s;
+  }
+  .batch-row:hover { background: #f5f7fa; }
+  .batch-row:last-child { border-bottom: none; }
+  .batch-left { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+  .batch-source { font-size: 12px; padding: 1px 6px; border-radius: 4px; background: #ecf5ff; color: #409eff; }
+  .batch-status { font-size: 12px; padding: 1px 6px; border-radius: 4px; font-weight: 500; }
+  .batch-status-done { background: #f0f9eb; color: #67c23a; }
+  .batch-status-processing { background: #fdf6ec; color: #e6a23c; }
+  .batch-status-failed { background: #fef0f0; color: #f56c6c; }
+  .batch-file { color: #606266; font-size: 12px; }
+  .batch-total { color: #909399; font-size: 12px; white-space: nowrap; }
+  .batch-error { width: 100%; color: #f56c6c; font-size: 12px; margin-top: 2px; }
+  .toggle-batches {
+    display: inline-flex; align-items: center; gap: 4px; margin-top: 8px;
+    padding: 0; border: none; background: transparent;
+    color: #409eff; font-size: 13px; font-family: inherit; cursor: pointer;
+  }
+  .toggle-batches:hover { text-decoration: underline; }
+
+  /* ========== 全局采集概览 ========== */
+  .pool-bar {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px;
+    background: #fff; border: 1px solid #ebeef5; border-radius: 6px;
+    padding: 12px 20px; margin-bottom: 16px; font-size: 13px; color: #606266;
+  }
+  .pool-bar.active { border-color: #d9ecff; background: #f5faff; }
+  .pool-title { font-weight: 600; color: #1f2d3d; }
+  .pool-time { margin-left: auto; color: #c0c4cc; font-size: 12px; }
+  .pool-empty {
+    color: #909399; font-size: 13px; text-align: center;
+    padding: 20px 16px; background: #fff;
+    border: 1px dashed #e4e7ed; border-radius: 6px; margin-bottom: 16px;
+  }
+  .pool-table-wrap { background: #fff; border: 1px solid #ebeef5; border-radius: 6px; padding: 4px 12px 8px; margin-bottom: 16px; }
+
+  /* ========== 实时雷达 / 采集面板 ========== */
+  .radar-box { background: #fafafa; border: 1px solid #ebeef5; border-radius: 4px; padding: 12px 16px; margin-top: 8px; }
+  .radar-meta { font-size: 12px; color: #909399; margin-bottom: 8px; }
+  .radar-section-title { font-size: 12px; color: #909399; margin-bottom: 4px; }
+  .radar-hotwords { display: flex; flex-wrap: wrap; gap: 6px; }
+  .radar-hotword { background: #ecf5ff; color: #409eff; padding: 2px 10px; border-radius: 12px; font-size: 12px; }
+  .radar-hotword .count { color: #909399; font-size: 11px; }
+  .radar-llm-error { color: #f56c6c; font-size: 12px; margin-top: 4px; }
+  .radar-status-row { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: 8px; }
+  .insight-label { font-size: 12px; color: #909399; margin-bottom: 6px; }
+  .spinner { font-size: 12px; color: #409eff; margin-top: 6px; }
+
+  /* ========== 最近评论定高滚动 ========== */
+  .recent-comments-scroll { height: 360px; overflow-y: auto; padding-right: 6px; }
+  .recent-comments-scroll .comment-row { padding: 8px 4px; }
+  .recent-comments-summary {
+    position: sticky; top: 0; z-index: 1; background: #fff;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 4px; margin-bottom: 2px; border-bottom: 1px solid #ebeef5;
+    font-size: 12px; color: #909399;
+  }
+  .recent-more-link { color: #409eff; text-decoration: none; white-space: nowrap; }
+  .recent-more-link:hover { text-decoration: underline; }
+
+  /* ========== 响应式 ========== */
+  @media (max-width: 640px) {
+    .batch-row { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .batch-total { margin-left: 0; }
+    .comment-row { flex-wrap: wrap; }
+    .comment-time { margin-left: 0; }
+  }
+</style>
+<script src="https://unpkg.com/htmx.org@1.9.12"></script>
+</head>
+<body hx-headers='{"X-Session-Token": "{{ token }}"}' data-session-id="{{ current_session_id }}">
+{% set active_nav = 'home' %}
+{% set nav_session_id = current_session_id %}
+
+<header class="app-header">
+  <div class="brand"><strong>LiveInsight</strong><span class="badge">直播评论洞察</span></div>
+  {% include 'partials/_nav.html' %}
+</header>
+
+<main class="app-main">
+
+<div class="page-header">
+  <div>
+    <h1>数据与评论</h1>
+    <p class="page-subtitle">管理当前场次的数据来源（上传评论文件 / 真实采集），查看批次历史与最近评论。</p>
+  </div>
+</div>
+
+{% include 'partials/_data_tabs.html' %}
+
+{% if session %}
+<!-- 1. 当前场次信息 -->
+<div class="page-header" id="session-header">
+  <div>
+    <h2>{{ session.name }}{% if session.alias %}（{{ session.alias }}）{% endif %}</h2>
+    <div class="meta-tags">
+      <span class="meta-tag"><span class="tag-label">Session</span> <code>{{ session.session_id }}</code></span>
+      <span class="meta-tag"><span class="tag-label">平台</span> {{ session.platform_label }}</span>
+      {% if session.room_id %}<span class="meta-tag"><span class="tag-label">房间</span> {{ session.room_id }}</span>{% endif %}
+      <span class="meta-tag"><span class="tag-label">创建</span> {{ session.created_at }}</span>
+    </div>
+    <div class="session-links">
+      <a class="btn secondary sm" href="/?session_id={{ session.session_id|urlencode }}">切换场次</a>
+      <a class="btn sm" href="/analysis?session_id={{ session.session_id|urlencode }}">去分析工作台</a>
+    </div>
+  </div>
+</div>
+
+{% if upload_banner %}
+<div class="card upload-banner {% if upload_banner.ok %}ok{% else %}fail{% endif %}">
+  {% if upload_banner.ok %}
+  <strong>导入完成</strong>：批次 {{ upload_banner.batch_id_short }} · 来源 {{ upload_banner.source_label }}
+  · 文件 {{ upload_banner.file_name }} · 接受 {{ upload_banner.accepted_rows }} 条
+  · 重复 {{ upload_banner.dedup_rows }} 条 · 拒绝 {{ upload_banner.rejected_rows }} 条
+  {% else %}
+  <strong>导入失败</strong>{% if upload_banner.error_code %}（{{ upload_banner.error_code }}）{% endif %}：{{ upload_banner.error_summary or '文件解析失败' }}
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- 当前场次零数据引导 -->
+{% if total_comments == 0 and batch_count == 0 %}
+<div class="card" id="empty-data-guide">
+  <p style="margin:0;">当前场次还没有数据。场次只是数据容器，评论需要通过下方「上传评论文件」或「真实采集」进入本场次。</p>
+</div>
+{% endif %}
+
+<!-- 2. 评论概览 -->
+<div class="card" id="comment-overview-card">
+  <h3>评论概览</h3>
+  <div class="overview-summary">
+    <span><strong>{{ total_comments }}</strong> 条评论</span>
+    <span><strong>{{ batch_count }}</strong> 个批次</span>
+    <span>真实采集 <strong>{{ live_batch_count }}</strong></span>
+    <span>上传文件 <strong>{{ upload_batch_count }}</strong></span>
+  </div>
+</div>
+
+<!-- 3. 上传评论文件 -->
+<div class="card" id="upload-card">
+  <h3>上传评论文件</h3>
+  <p class="hint">
+    支持 CSV / XLSX / JSON（逗号分隔值表格 / Excel / JSON 文本），单个文件不超过 10 MB、不超过 50,000 行；
+    必需字段：room_id、content、recv_at。
+  </p>
+  <form id="upload-form" enctype="multipart/form-data" onsubmit="uploadFile(event)">
+    <input type="file" id="upload-file" name="file" accept=".csv,.xlsx,.json">
+    <button class="btn" type="submit" id="upload-submit">上传并导入</button>
+    <span id="upload-loading" class="htmx-indicator spinner">上传中...</span>
+  </form>
+  <div id="upload-result" class="upload-result" role="status"></div>
+</div>
+
+<!-- 3b. 录屏评论提取（DEV-48 可视化向导入口） -->
+<div class="card" id="video-entry-card">
+  <h3>从录屏提取评论</h3>
+  <p class="hint">上传 10 分钟内、500MB 以内的直播录屏，在画面上框选评论区，先用本地 OCR 识别并预览，确认后再导入当前场次。</p>
+  <a class="btn" id="video-import-entry" href="/s/{{ session.session_id }}/video-import">从录屏提取评论</a>
+</div>
+
+<!-- 4. 真实采集（演示模式时标题明确标注） -->
+<div class="card" id="collector-card">
+  <h3>{% if collector_mode == 'fake' %}真实采集（演示模式）{% else %}真实采集{% endif %}</h3>
+  <div id="collector-panel"
+       hx-get="/sessions/{{ session.session_id }}/collector"
+       hx-trigger="load{% if gate_enabled and active_collector %}, every 1500ms{% endif %}"
+       hx-target="#collector-panel"
+       hx-swap="innerHTML">
+    {% include "sessions/_collector_panel.html" %}
+  </div>
+</div>
+
+<!-- 5. 当前场次采集概览（仅当前场次直播间） -->
+<div class="card" id="collection-overview-card">
+  <div id="collection-overview"
+       hx-get="/collections/overview-panel?session_id={{ session.session_id|urlencode }}"
+       hx-trigger="load, every 2s"
+       hx-target="#collection-overview"
+       hx-swap="innerHTML">
+    {% include "sessions/_session_collector_overview.html" %}
+  </div>
+</div>
+
+<!-- 6. 实时雷达 -->
+<div class="card" id="radar-card">
+  <h3>实时雷达</h3>
+  <p class="hint">
+    滑动窗口热词 + 可选情绪总结。热词本地零成本，情绪 LLM 默认关闭。
+    仅在 Session 采集中可开启，停止采集自动关闭。
+  </p>
+  <div id="radar-panel"
+       {% if gate_enabled %}hx-get="/sessions/{{ session.session_id }}/radar"
+       hx-trigger="load, every 15s"
+       hx-target="#radar-panel"
+       hx-swap="innerHTML"{% endif %}>
+    {% if gate_enabled %}
+      {% include "sessions/_radar_panel.html" %}
+    {% else %}
+      <div class="empty-state">合规开关未开启（设置 <code>LIVEINSIGHT_ALLOW_REAL_COLLECTION=true</code> 后可用）</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- 7. 导入 / 采集批次历史 -->
+<div class="card" id="batch-history-card">
+  <h3>导入与采集批次历史{% if batches %}（{{ batches | length }}）{% endif %}</h3>
+  {% if batches %}
+  <div class="batch-list {% if batches | length > 10 %}collapsed{% endif %}" id="batch-list">
+    {% for b in batches %}
+      <div class="batch-row">
+        <div class="batch-left">
+          <code>{{ b.batch_id_short }}</code>
+          <span class="batch-source">{{ b.source_label }}</span>
+          <span class="batch-status batch-status-{{ b.status }}">{{ b.status_label }}</span>
+          {% if b.file_name and b.file_name != '-' %}<span class="batch-file">{{ b.file_name }}</span>{% endif %}
+        </div>
+        <div class="batch-total">
+          {{ b.accepted_rows }} 接受 · {{ b.dedup_rows }} 重复 · {{ b.rejected_rows }} 拒绝 · {{ b.imported_at }}
+        </div>
+        {% if b.status == 'failed' and b.error_summary %}
+        <div class="batch-error">失败原因：{{ b.error_summary | truncate(200, true, '…') }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  {% if batches | length > 10 %}
+  <button type="button" class="toggle-batches" id="toggle-batches-btn" onclick="toggleBatches()">
+    <span id="toggle-text">展开全部 {{ batches | length }} 条</span>
+  </button>
+  {% endif %}
+  {% else %}
+  <div class="empty-state">还没有导入或采集批次</div>
+  {% endif %}
+</div>
+
+<!-- 8. 最近评论（采集进行中每 2s 局部刷新；定高可滚动） -->
+<div class="card" id="recent-comments-card">
+  <h3>最近评论</h3>
+  <div id="recent-comments" class="recent-comments-scroll"
+       {% if active_collector %}hx-get="/sessions/{{ session.session_id }}/recent-comments{% if recent_limit > 15 %}?limit={{ recent_limit }}{% endif %}" hx-trigger="load, every 2s" hx-target="#recent-comments" hx-swap="innerHTML"{% endif %}>
+    {% include "sessions/_recent_comments.html" %}
+  </div>
+</div>
+{% else %}
+<!-- 无任何场次空态 -->
+<div class="card" id="empty-state">
+  <div class="empty-state">还没有场次。请先到「场次管理」新建场次，再回来上传评论文件或开启真实采集。</div>
+  <p style="margin-top:12px;"><a class="btn" href="/">前往场次管理</a></p>
+</div>
+{% endif %}
+
+</main>
+
+<footer class="app-footer">LiveInsight · 直播评论洞察</footer>
+
+<script>
+const BOOT_TOKEN = '{{ token }}';
+const CURRENT_SID = '{{ current_session_id }}';
+
+function showTokenError(box) {
+  box.textContent = '写操作令牌缺失或已失效（重启应用后令牌会变化），请刷新页面后重试。';
+}
+
+async function uploadFile(ev) {
+  ev.preventDefault();
+  const box = document.getElementById('upload-result');
+  box.textContent = '';
+  const input = document.getElementById('upload-file');
+  if (!input.files || input.files.length === 0) {
+    box.textContent = '请先选择要上传的评论文件。';
+    return;
+  }
+  const btn = document.getElementById('upload-submit');
+  const loading = document.getElementById('upload-loading');
+  btn.disabled = true;
+  loading.style.display = 'inline';
+  try {
+    const fd = new FormData();
+    fd.append('file', input.files[0]);
+    const resp = await fetch('/api/v1/sessions/{{ session.session_id if session else "" }}/imports', {
+      method: 'POST',
+      headers: {'X-Session-Token': BOOT_TOKEN},
+      body: fd
+    });
+    if (resp.status === 201) {
+      const data = await resp.json();
+      window.location.href = '/data?session_id=' + encodeURIComponent(CURRENT_SID) +
+        '&uploaded=' + encodeURIComponent(data.batch_id);
+      return;
+    }
+    if (resp.status === 403) { showTokenError(box); }
+    else if (resp.status === 404) { box.textContent = '场次不存在，请刷新页面后重试。'; }
+    else {
+      let msg = 'HTTP ' + resp.status;
+      try {
+        const err = await resp.json();
+        if (err && err.message) msg = err.message;
+      } catch (e) {}
+      box.textContent = msg;
+    }
+  } catch (e) {
+    box.textContent = '上传失败：网络异常，请稍后重试。';
+  } finally {
+    btn.disabled = false;
+    loading.style.display = 'none';
+  }
+}
+
+async function saveCollectorRoom(ev) {
+  if (ev) ev.preventDefault();
+  const box = document.getElementById('collector-error');
+  if (box) box.textContent = '';
+  const input = document.getElementById('collector-room-url');
+  if (!input) return;
+  const raw = input.value.trim();
+  // DEV-46 R-46-07：允许保存空值以清空已保存的场次地址（空串由后端 PATCH 语义写 NULL）
+  try {
+    const resp = await fetch('/api/v1/sessions/' + encodeURIComponent(CURRENT_SID), {
+      method: 'PATCH',
+      headers: {'Content-Type': 'application/json', 'X-Session-Token': BOOT_TOKEN},
+      body: JSON.stringify({room_id: raw})
+    });
+    const data = await resp.json().catch(function () { return {}; });
+    if (resp.status === 200) { window.location.reload(); return; }
+    if (resp.status === 403) { showTokenError(box); }
+    else if (resp.status === 404) { box.textContent = '场次不存在，请刷新页面后重试。'; }
+    else if (resp.status === 400 || resp.status === 422) {
+      box.textContent = data.message || '直播间地址格式不合规，请检查后重试';
+    }
+    else { box.textContent = data.message || ('保存失败：HTTP ' + resp.status); }
+  } catch (e) {
+    box.textContent = '保存失败：网络异常，请稍后重试。';
+  }
+}
+
+async function startCollection(ev) {
+  if (ev) ev.preventDefault();
+  const box = document.getElementById('collector-error');
+  if (box) box.textContent = '';
+  const input = document.getElementById('collector-room-url');
+  const raw = input ? input.value.trim() : '';
+  try {
+    const resp = await fetch('/api/v1/collections/' + encodeURIComponent(CURRENT_SID) + '/start', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Session-Token': BOOT_TOKEN},
+      body: new URLSearchParams({room_url: raw}).toString()
+    });
+    const data = await resp.json().catch(function () { return {}; });
+    if (resp.status === 201) { window.location.reload(); return; }
+    if (resp.status === 403) { showTokenError(box); }
+    else if (resp.status === 404) { box.textContent = '场次不存在，请刷新页面后重试。'; }
+    else { box.textContent = data.message || ('启动采集失败：HTTP ' + resp.status); }
+  } catch (e) {
+    box.textContent = '启动采集失败：网络异常，请稍后重试。';
+  }
+}
+
+async function stopCollection(ev) {
+  if (ev) ev.preventDefault();
+  const box = document.getElementById('collector-error');
+  if (box) box.textContent = '';
+  const btn = ev && ev.currentTarget ? ev.currentTarget : null;
+  const cid = btn ? btn.getAttribute('data-collector-id') : '';
+  if (!cid) return;
+  const oldText = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '停止中…'; }
+  try {
+    const resp = await fetch(
+      '/api/v1/collections/' + encodeURIComponent(CURRENT_SID) + '/' + encodeURIComponent(cid) + '/stop',
+      {
+        method: 'POST',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded', 'X-Session-Token': BOOT_TOKEN}
+      }
+    );
+    if (resp.ok) { window.location.reload(); return; }
+    const data = await resp.json().catch(function () { return {}; });
+    if (resp.status === 403) { showTokenError(box); }
+    else { if (box) box.textContent = data.message || ('停止采集失败：HTTP ' + resp.status); }
+    if (btn) { btn.disabled = false; btn.textContent = oldText || '停止采集'; }
+  } catch (e) {
+    if (box) box.textContent = '停止采集失败：网络异常，请稍后重试。';
+    if (btn) { btn.disabled = false; btn.textContent = oldText || '停止采集'; }
+  }
+}
+
+function toggleBatches() {
+  const list = document.getElementById('batch-list');
+  const text = document.getElementById('toggle-text');
+  if (list.classList.contains('collapsed')) {
+    list.classList.remove('collapsed');
+    list.style.maxHeight = 'none';
+    text.textContent = '收起';
+  } else {
+    list.classList.add('collapsed');
+    list.style.maxHeight = '';
+    text.textContent = '展开全部 {{ batches | length }} 条';
+  }
+}
+</script>
+
+</body>
+</html>

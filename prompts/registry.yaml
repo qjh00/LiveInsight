@@ -1,0 +1,1023 @@
+# 提示词注册表
+# 格式版本：1
+# 管理规范见 AGENTS.md 第九节
+# 变更时：只增不改已发布版本；active 指针切换只改 status 字段；历史运行保留原版本 + sha256
+
+version: 1
+updated_at: "2026-12-12"
+
+entries:
+  # ========================================
+  # theme_map：Map 阶段 — 每块找主题候选
+  # ========================================
+  - prompt_id: "theme_map"
+    version: 1
+    file: "prompts/theme_map.v1.md"
+    schema_version: "theme_map.v1"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "6482558e31313d2a116a70dd8dae01d2cbab1302562f0747fe08856cfd3e6800"
+    changelog: "DEV-09 初始占位版本。字段名用 name 不是 label，缺 summary → 与 ThemeItem Schema 不匹配，RealModel 接入后 CONTRACT_ERROR。"
+    template_variables:
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+    updated_at: "2026-12-05"
+
+  - prompt_id: "theme_map"
+    version: 2
+    file: "prompts/theme_map.v2.md"
+    schema_version: "theme_map.v2"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "315707330ef39abe7a7c982c69c4a12b2d4a634a93fb0e8084a33d9536294cf2"
+    changelog: "DEV-23 修复：字段名对齐 ThemeItem Schema（name→label，新增 summary）。新增 chunk_id 显式要求。"
+    template_variables:
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+    updated_at: "2026-12-07"
+
+  - prompt_id: "theme_map"
+    version: 3
+    file: "prompts/theme_map.v3.md"
+    schema_version: "theme_map.v3"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "512510c3411a10d1e163689251249905bdec03ff499474ed6c585393041891c2"
+    changelog: "DEV-25 幻觉修复 + EVAL-004 低频盲区覆盖。summary 新增硬约束（只描述证据里明确提到的内容，不得推断/评价）；新增运营类主题（物流/价格/售后/库存）必须包含规则；总结禁止词表（普遍/真实性/安全等）。EVAL-005 基线 84% → 验证目标 ≤ 30%。2026-12-09 被 v4 取代（门槛重校后大样本终审达标转正）。"
+    template_variables:
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+    updated_at: "2026-12-08"
+
+  - prompt_id: "theme_map"
+    version: 4
+    file: "prompts/theme_map.v4.md"
+    schema_version: "theme_map.v4"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "0694df04af7d487ad9d5492991fc56da18ef95c2b004ebcffcbbfbde07cf4910"
+    changelog: "DEV-26 轻度泛化幻觉收敛（v3 全文只增不减）。禁评价性动词转述（关注/担心/满意等，除非原文出现，默认转述动词询问/提到）；禁多数暗示词（观众/大家/很多人等，除非原文明确）；一句话原则收紧为'哪条评论问了什么'。2026-12-09 门槛重校（决策 theme-v4-门槛-1：以同口径 v3 大样本为锚）后大样本终审达标转正：E005 30.86%→15.24%（≤16% 且显著优于 v3）、E003 87.62%≥87%、E002 99.74%≥99.5%、E004 90%≥89%，切 active。"
+    template_variables:
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+    updated_at: "2026-12-08"
+
+  - prompt_id: "theme_map"
+    version: 5
+    file: "prompts/theme_map.v5.md"
+    schema_version: "theme_map.v5"
+    model_family: "qwen"
+    status: "active"
+    sha256: "c5ca0306902ec1e673ec83bea4a8440e17b6710d8f4553b18c8077fafff0e469"
+    changelog: "DEV-34 RAG：v4 全文只增不减，新增 {history_context} 模板变量和'RAG 历史参考使用规则'区块。QA A/B 评估（qa_map.v8 + qa_reduce.v8）strict_full_rate=0.9 与 v7 基线持平，首轮零退化，切 active。"
+    template_variables:
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+      - "history_context"
+    updated_at: "2026-12-14"
+
+  # ========================================
+  # theme_merge：Reduce 阶段 — 合并各块主题
+  # ========================================
+  - prompt_id: "theme_merge"
+    version: 1
+    file: "prompts/theme_merge.v1.md"
+    schema_version: "theme_merge.v1"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "d3cf6379b687ee8343ebe0decaf956f295234bf82c3442c81ec7dafe43163edf"
+    changelog: "DEV-09 初始占位版本。无显式 JSON 输出格式 → RealModel 返回字段名不确定，ThemeMergeOutput Schema 校验失败。"
+    template_variables:
+      - "snapshot_id"
+      - "chunk_count"
+      - "theme_summaries"
+    updated_at: "2026-12-05"
+
+  - prompt_id: "theme_merge"
+    version: 2
+    file: "prompts/theme_merge.v2.md"
+    schema_version: "theme_merge.v2"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "c73c207eb01b93cba2d7884329e859a0a479163faeda7412d92c36c3b94cb002"
+    changelog: "DEV-23 修复：新增显式 JSON 输出格式（对齐 ThemeItem Schema：theme_id, label, summary, evidence_keys, salience）。"
+    template_variables:
+      - "snapshot_id"
+      - "chunk_count"
+      - "theme_summaries"
+    updated_at: "2026-12-07"
+
+  - prompt_id: "theme_merge"
+    version: 3
+    file: "prompts/theme_merge.v3.md"
+    schema_version: "theme_merge.v3"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "a52ab574a9d65e73a20e483fa13d57b10fd7ca69369622982937d0845142ae82"
+    changelog: "DEV-25 幻觉修复 + 运营类主题不可吞并。summary 防幻觉硬约束同 theme_map.v3；合并规则新增运营类（物流/价格/售后/库存）必须独立保留，不能被商品类吞并。2026-12-09 被 v4 取代（门槛重校后大样本终审达标转正）。"
+    template_variables:
+      - "snapshot_id"
+      - "chunk_count"
+      - "theme_summaries"
+    updated_at: "2026-12-08"
+
+  - prompt_id: "theme_merge"
+    version: 4
+    file: "prompts/theme_merge.v4.md"
+    schema_version: "theme_merge.v4"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "df1cb5034d7e1fd47e6a8c684eebed17a96b67333b6afa7fa932c52a6c903204"
+    changelog: "DEV-26 轻度泛化幻觉收敛（v3 全文只增不减）。禁评价性动词转述（关注/担心/满意等，除非原文出现，默认转述动词询问/提到）；禁多数暗示词（观众/大家/很多人等，除非原文明确）；一句话原则收紧为'哪条评论问了什么'。2026-12-09 门槛重校（决策 theme-v4-门槛-1）后大样本终审达标转正（同 theme_map.v4 口径），切 active。"
+    template_variables:
+      - "snapshot_id"
+      - "chunk_count"
+      - "theme_summaries"
+    updated_at: "2026-12-08"
+
+  - prompt_id: "theme_merge"
+    version: 5
+    file: "prompts/theme_merge.v5.md"
+    schema_version: "theme_merge.v5"
+    model_family: "qwen"
+    status: "active"
+    sha256: "6b3f0296e1e5c91dec966ff164cd13b989e4cea00e5e6e062715a7978287862c"
+    changelog: "DEV-34 RAG：v4 全文只增不减，新增 {history_context} 模板变量和'RAG 历史参考使用规则'区块。QA 首轮零退化验证通过，切 active。"
+    template_variables:
+      - "snapshot_id"
+      - "chunk_count"
+      - "theme_summaries"
+      - "history_context"
+    updated_at: "2026-12-14"
+
+  # ========================================
+  # qa_map：Map 阶段 — 基于用户问题分块提取证据
+  # ========================================
+  - prompt_id: "qa_map"
+    version: 1
+    file: "prompts/qa_map.v1.md"
+    schema_version: "qa_map.v1"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "ca3705b1dfe9e0e2ce72a3b529046a6a338244c1dd490d4abf501cb884c75c80"
+    changelog: "DEV-09 初始占位版本：自动发现问答候选；DEV-15 因改为基于用户问题而废弃"
+    template_variables:
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+      - "theme_ids"
+      - "theme_summaries"
+    updated_at: "2026-12-05"
+
+  - prompt_id: "qa_map"
+    version: 2
+    file: "prompts/qa_map.v2.md"
+    schema_version: "qa_map.v2"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "78107a0946fd861723cb2fcbcec68e8368caf658bcf2862559f72d0d432beaf7"
+    changelog: "DEV-15 重写：基于用户问题从分块评论中提取相关证据。无显式 JSON 输出格式 → RealModel Schema 校验可能失败。"
+    template_variables:
+      - "user_question"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+    updated_at: "2026-12-05"
+
+  - prompt_id: "qa_map"
+    version: 3
+    file: "prompts/qa_map.v3.md"
+    schema_version: "qa_map.v3"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "6fca7d2e92bbc058e554c43307ccda97706ffb221a01695c43d8202da78769ec"
+    changelog: "DEV-23 修复：新增显式 JSON 输出格式（对齐 QAItem Schema：question, answer_summary, evidence_keys, confidence）。2026-12-09 被 v4 取代（EVAL-007 复测严格支持率 70%→90%）。"
+    template_variables:
+      - "user_question"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+    updated_at: "2026-12-07"
+
+  - prompt_id: "qa_map"
+    version: 4
+    file: "prompts/qa_map.v4.md"
+    schema_version: "qa_map.v4"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "67ad0f5ff856053ee61ee4063f3c5ab3dacb6a525dd60e49fbd97066bd6075f7"
+    changelog: "DEV-26 QA 细节溢出收敛：v3 只增不减，新增防细节增补硬约束（细节增补禁令/评价性转述禁令/多数暗示禁令）。2026-12-09 EVAL-007 20 题复测达标转正（支持率 100% 保持，严格支持率 70%→90%，none=0），切 active。2026-12-10 被 v5 取代（DEV-28 v5 臂 20 题评估集严格支持率 85%≥84.6% 且食品零食-01 收敛 full，按规格 §3.3 判定达标），转 deprecated。"
+    template_variables:
+      - "user_question"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+    updated_at: "2026-12-08"
+
+  - prompt_id: "qa_map"
+    version: 5
+    file: "prompts/qa_map.v5.md"
+    schema_version: "qa_map.v5"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "9a4edd29bb328f2a9dc2db8e9e9a17ae4763ccf32a7c1a3151ea6ab120c2086d"
+    changelog: "DEV-28 可信度收尾收敛：v4 只增不减，新增防残余收紧硬约束（跨句组合推断禁令/属性域越界禁令/逐句溯源自查），针对 v4-flash 基线 4 个 partial 残余（批次新鲜度增补、食品表述越界、双设备组合推断、可信度评价转述）。2026-12-10 v5 臂评估达标（20 题评估集 qwen3.8-flash + 2 轮保守 grade：严格支持率 85%≥84.6%、食品零食-01 收敛 full、数码电子-01/家用电器-01 亦收敛、20 题零失败），切 active。"
+    template_variables:
+      - "user_question"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+    updated_at: "2026-12-10"
+
+  - prompt_id: "qa_map"
+    version: 6
+    file: "prompts/qa_map.v6.md"
+    schema_version: "qa_map.v6"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "a9c93d565fcf73c8f50f038c9cca87604297fa9cdb08d33082d1b815f710a670"
+    changelog: "DEV-31 多轮追问：v5 只增不减，新增 conversation_context 模板变量（前文对话上下文，仅含最近几轮问题+回答摘要）+ 多轮追问上下文使用硬约束（上下文仅作指代解析、禁止作为证据来源、证据键必须来自本轮快照）。2026-12-10 登记为实验版（status=deprecated=登记未激活），v5 保持 active；切换 active 须过 DEV-28 四指标门槛（EVAL-005/003/002/004 同口径不退化），未达标不切换。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+    updated_at: "2026-12-10"
+
+  - prompt_id: "qa_map"
+    version: 7
+    file: "prompts/qa_map.v7.md"
+    schema_version: "qa_map.v7"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "e4331f10c806e6dfea718955a1c8fb014530ceacf2e2fdf9cd7bd6143bfde1e7"
+    changelog: "DEV-31 修复 v6 评估退化：v6 多轮约束在首轮空上下文时无条件渲染，保守措辞溢出导致 EVAL-007 严格支持率 85%→75%（4 题 full 降 partial，根因是证据键选取偏移）。v7 基于 v6 仅调整多轮约束区块措辞：开头增加生效闸门（上下文为空时忽略本区块全部规则、首轮证据选取与回答尺度不受影响），各条规则加'上下文非空时'条件前缀。2026-12-11 登记为实验版（status=deprecated=登记未激活），v5 保持 active；切换 active 须 EVAL-007 同口径不退化（严格支持率≥v5 基线 85%、支持率 100%、none=0），未达标不切换。2026-12-12 DEV-33 Phase 2 同条件 A/B 评估验证（qwen3.8-flash 生成 + Judge × 2 轮保守 grade × 固定 20 题评估集，零其他变量）：v5 baseline strict_full_rate=90%、v7 candidate strict_full_rate=90%、support_rate=100%、none=0，≥85% 门槛。逐题一致率 18/20=90%，1 个 partial→full 改善 vs 1 个 full→partial 退化互相抵消。确认 v7 多轮约束闸门（turn_no>1 才生效）不引入首轮退化，registry active 指针维持 v7 转正。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+    updated_at: "2026-12-11"
+
+  - prompt_id: "qa_map"
+    version: 8
+    file: "prompts/qa_map.v8.md"
+    schema_version: "qa_map.v8"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "a5080c640737d0324cc62b3141be6bc3aec37050378c5adbeff7737e3b6d34eb"
+    changelog: "DEV-34 RAG：v7 全文只增不减，新增 {history_context} 模板变量和'历史参考上下文使用约束'区块（无条件生效，与 v7 多轮约束平行）。A/B 评估（v8 vs v7 baseline）strict_full_rate=0.9、support_rate=1.0，首轮零退化，切 active。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+      - "history_context"
+    updated_at: "2026-12-14"
+
+  # ========================================
+  # qa_reduce：Reduce 阶段 — 基于用户问题合并各块回答
+  # ========================================
+  - prompt_id: "qa_reduce"
+    version: 1
+    file: "prompts/qa_reduce.v1.md"
+    schema_version: "qa_reduce.v1"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "9e7047bf70d786f7226b2b15dfd76cf2189947bdef7fdf3fd9dcb05fa2f09421"
+    changelog: "DEV-09 初始占位版本：自动发现问答合并；DEV-15 因改为基于用户问题而废弃"
+    template_variables:
+      - "snapshot_id"
+      - "chunk_count"
+      - "qa_summaries"
+    updated_at: "2026-12-05"
+
+  - prompt_id: "qa_reduce"
+    version: 2
+    file: "prompts/qa_reduce.v2.md"
+    schema_version: "qa_reduce.v2"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "fcb03b885dd4abee930b20d9c0ef8a8531d2330ff6d013c797b86e65c95dd1db"
+    changelog: "DEV-15 重写：基于用户问题合并各块证据。无显式 JSON 输出格式 → RealModel Schema 校验可能失败。"
+    template_variables:
+      - "user_question"
+      - "snapshot_id"
+      - "chunk_count"
+    updated_at: "2026-12-05"
+
+  - prompt_id: "qa_reduce"
+    version: 3
+    file: "prompts/qa_reduce.v3.md"
+    schema_version: "qa_reduce.v3"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "fed9132f4dc9f6fc5bc7441d10cc07e12daa2d414945d5d0569e8740804b6640"
+    changelog: "DEV-23 修复：新增显式 JSON 输出格式（对齐 QAItem Schema）。2026-12-09 被 v4 取代（EVAL-007 复测严格支持率 70%→90%）。"
+    template_variables:
+      - "user_question"
+      - "snapshot_id"
+      - "chunk_count"
+      - "qa_summaries"
+    updated_at: "2026-12-07"
+
+  - prompt_id: "qa_reduce"
+    version: 4
+    file: "prompts/qa_reduce.v4.md"
+    schema_version: "qa_reduce.v4"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "02410110f7fab050886109d6b40163cccb270a18b8742f5d24f1ee0696c9bed1"
+    changelog: "DEV-26 QA 细节溢出收敛：v3 只增不减，新增防细节增补硬约束（细节增补禁令/评价性转述禁令/多数暗示禁令）。2026-12-09 EVAL-007 20 题复测达标转正（支持率 100% 保持，严格支持率 70%→90%，none=0），切 active。2026-12-10 被 v5 取代（DEV-28 v5 臂 20 题评估集严格支持率 85%≥84.6% 且食品零食-01 收敛 full，按规格 §3.3 判定达标），转 deprecated。"
+    template_variables:
+      - "user_question"
+      - "snapshot_id"
+      - "chunk_count"
+      - "qa_summaries"
+    updated_at: "2026-12-08"
+
+  - prompt_id: "qa_reduce"
+    version: 5
+    file: "prompts/qa_reduce.v5.md"
+    schema_version: "qa_reduce.v5"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "cff895177df5e8a16bc1a8aaf162e3e6d42a96eeecd5903aa5c941ee4856885f"
+    changelog: "DEV-28 可信度收尾收敛：v4 只增不减，新增防残余收紧硬约束（跨句组合推断禁令/属性域越界禁令/逐句溯源自查），针对 v4-flash 基线 4 个 partial 残余（批次新鲜度增补、食品表述越界、双设备组合推断、可信度评价转述）。2026-12-10 v5 臂评估达标（20 题评估集 qwen3.8-flash + 2 轮保守 grade：严格支持率 85%≥84.6%、食品零食-01 收敛 full、数码电子-01/家用电器-01 亦收敛、20 题零失败），切 active。"
+    template_variables:
+      - "user_question"
+      - "snapshot_id"
+      - "chunk_count"
+      - "qa_summaries"
+    updated_at: "2026-12-10"
+
+  - prompt_id: "qa_reduce"
+    version: 6
+    file: "prompts/qa_reduce.v6.md"
+    schema_version: "qa_reduce.v6"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "9246d5c8f84473f351632286ad2f58f8e9fb4d6d3ad823056d59d6f54e456c07"
+    changelog: "DEV-31 多轮追问：v5 只增不减，新增 conversation_context 模板变量（前文对话上下文，仅含最近几轮问题+回答摘要）+ 多轮追问上下文使用硬约束（上下文仅作指代解析、禁止作为证据来源、证据键必须来自本轮快照）。2026-12-10 登记为实验版（status=deprecated=登记未激活），v5 保持 active；切换 active 须过 DEV-28 四指标门槛（EVAL-005/003/002/004 同口径不退化），未达标不切换。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_count"
+      - "qa_summaries"
+    updated_at: "2026-12-10"
+
+  - prompt_id: "qa_reduce"
+    version: 7
+    file: "prompts/qa_reduce.v7.md"
+    schema_version: "qa_reduce.v7"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "b66ffe080101592a23253cb5653a9ba2e13c1b2350b30f273ed760c9a0e98e87"
+    changelog: "DEV-31 修复 v6 评估退化：v6 多轮约束在首轮空上下文时无条件渲染，保守措辞溢出导致 EVAL-007 严格支持率 85%→75%（4 题 full 降 partial，根因是证据键选取偏移）。v7 基于 v6 仅调整多轮约束区块措辞：开头增加生效闸门（上下文为空时忽略本区块全部规则、首轮证据选取与回答尺度不受影响），各条规则加'上下文非空时'条件前缀。2026-12-11 登记为实验版（status=deprecated=登记未激活），v5 保持 active；切换 active 须 EVAL-007 同口径不退化（严格支持率≥v5 基线 85%、支持率 100%、none=0），未达标不切换。2026-12-12 DEV-33 Phase 2 同条件 A/B 评估验证（qwen3.8-flash 生成 + Judge × 2 轮保守 grade × 固定 20 题评估集，零其他变量）：v5 baseline strict_full_rate=90%、v7 candidate strict_full_rate=90%、support_rate=100%、none=0，≥85% 门槛。逐题一致率 18/20=90%，1 个 partial→full 改善 vs 1 个 full→partial 退化互相抵消。确认 v7 多轮约束闸门（turn_no>1 才生效）不引入首轮退化，registry active 指针维持 v7 转正。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_count"
+      - "qa_summaries"
+    updated_at: "2026-12-11"
+
+  - prompt_id: "qa_reduce"
+    version: 8
+    file: "prompts/qa_reduce.v8.md"
+    schema_version: "qa_reduce.v8"
+    model_family: "qwen"
+    status: "deprecated"
+    sha256: "9d6f8e65f306f3e193e23bc92e058597e5aa0faf290f97883eb13bcbe3e022cc"
+    changelog: "DEV-34 RAG：v7 全文只增不减，新增 {history_context} 模板变量和'历史参考上下文使用约束'区块。A/B 评估 strict_full_rate=0.9 持平，切 active。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_count"
+      - "qa_summaries"
+      - "history_context"
+    updated_at: "2026-12-14"
+
+  # ========================================
+  # compare_merge：对比合并 — 同房间多场主题对比（DEV-32）
+  # ========================================
+  - prompt_id: "compare_merge"
+    version: 2
+    file: "prompts/compare_merge.v2.md"
+    schema_version: "compare_merge.v2"
+    model_family: "qwen"
+    status: "active"
+    sha256: "7c3f61b7e05bbfc94b4fc8aff7dc29c6c940ae937763a59654b576bd1389e049"
+    changelog: "v1→v2 迭代（T12 Evals 覆盖度修复）。v2 新增 3 处规则：①任务描述括号补充'共同主题覆盖所有场次都出现的主题，哪怕语义完全相同'；②common 规则改为'所有场次都出现 + 零变化也必须输出'；③硬约束新增'覆盖度：所有场次都出现的主题必须输出为 common，不得因无变化省略'。修复四场对比下稳定 common 被模型选择性省略的问题（05 场景'主播颜值好评'四场都有但零变化被省略）。业务代码零改动，只改提示词文本 + 注册表指针。v1 文件保留只读不原地修改。"
+    template_variables:
+      - "compare_question"
+      - "session_summaries"
+    updated_at: "2026-12-11"
+
+
+  # ========================================
+  # session_insight：会话情绪总结（FR-COL-002 采集自动分析）
+  # ========================================
+  - prompt_id: "session_insight"
+    version: 1
+    file: "prompts/session_insight.v1.md"
+    schema_version: "session_insight.v1"
+    model_family: "qwen,dashscope"
+    status: "active"
+    sha256: "c0af165465d6509ae6afc32ecd18374e6259bbe5f347eec177fe9627b6b23e7f"
+    changelog: "FR-COL-002 新增：单轮调用，输入弹幕 JSON，输出 sentiment_score/sentiment_label/summary/highlights。"
+    template_variables:
+      - "comments"
+    updated_at: "2026-12-12"
+
+
+  # ========================================
+  # qa_map v9（DEV-38 候选，experimental）
+  # ========================================
+  - prompt_id: "qa_map"
+    version: 9
+    file: "prompts/qa_map.v9.md"
+    schema_version: "qa_map.v9"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "b395a8707a8eeba16bf298ca210519f1bfb3f32be6a902a2ddda6ca701931a40"
+    changelog: "DEV-38 AI 质量回归修复（候选，待复验门禁 G1-G6 通过后切 active）：从 v8 只增不减。selection_keys 模板变量仅前 30 个预览，明确完整有效 key 在评论数据块每行第一个元素；新增询问≠确认硬约束（观众询问不得写成肯定事实）与噪声过滤/简洁摘要约束。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_reduce v9（DEV-38 候选，experimental）
+  # ========================================
+  - prompt_id: "qa_reduce"
+    version: 9
+    file: "prompts/qa_reduce.v9.md"
+    schema_version: "qa_reduce.v9"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "ee3701bed83c3944cf2af4c16fbbfd55c91ee6aaec1ff4c8b3ccf9395f57fe99"
+    changelog: "DEV-38 AI 质量回归修复（候选，待复验门禁 G1-G6 通过后切 active）：从 v8 只增不减。新增询问≠确认硬约束（合并时纠正询问→断言）、噪声引文过滤与简洁摘要约束。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # theme_map v6（DEV-38 候选，experimental）
+  # ========================================
+  - prompt_id: "theme_map"
+    version: 6
+    file: "prompts/theme_map.v6.md"
+    schema_version: "theme_map.v6"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "de3890db38c36ec082e5a8d645d369018f95df067038bd579036020bd6053b9a"
+    changelog: "DEV-38 AI 质量回归修复（候选，待复验门禁 G1-G6 通过后切 active）：从 v5 只增不减。对齐 selection_keys 前 30 预览与评论数据块完整有效 key，避免后置 key 因模板截断被误认为不可引用。"
+    template_variables:
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # judge_accuracy v1（DEV-38 候选，experimental）
+  # ========================================
+  - prompt_id: "judge_accuracy"
+    version: 1
+    file: "prompts/judge_accuracy.v1.md"
+    schema_version: "judge_accuracy.v1"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "c4072766c80560e7a3522ed38dca7f092d9bb5d9ec5580571acbda6f3935a8e2"
+    changelog: "DEV-38 评估用准确性 Judge 提示词 v1：三档 accuracy + overclaim 标记，显式识别询问→断言过度推断；先金标校准通过后方可用于正式评分。"
+    template_variables:
+      - "question"
+      - "golden_answer"
+      - "answer_summary"
+      - "evidence_refs"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # judge_accuracy v2（DEV-38 金标校准修复，experimental）
+  # ========================================
+  - prompt_id: "judge_accuracy"
+    version: 2
+    file: "prompts/judge_accuracy.v2.md"
+    schema_version: "judge_accuracy.v2"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "9598cff012949c67c178e2d47cc82332724f6992ca976cefc27f778b7aa5cbd4"
+    changelog: "DEV-38 金标校准修复（候选，待校准通过后切换 active）：针对 v1 校准 16/19=84.2% 的三处分歧澄清——黄金答案为要点非全文、证据参考为空/有支持时 overclaim 判定、笼统拒答明确判 wrong；v1 只读保留。"
+    template_variables:
+      - "question"
+      - "golden_answer"
+      - "answer_summary"
+      - "evidence_refs"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # judge_accuracy v3（DEV-38 金标校准修复，experimental）
+  # ========================================
+  - prompt_id: "judge_accuracy"
+    version: 3
+    file: "prompts/judge_accuracy.v3.md"
+    schema_version: "judge_accuracy.v3"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "c6e7c847367dab39bee8a757ea2c90a761946623c7f4ea4501e396f521e61b36"
+    changelog: "DEV-38 金标校准修复（候选，待校准通过后切换 active）：v2 校准 17/19=89.5%（门槛 90%），针对两处遗漏限制性结论被判 correct 的分歧新增硬规则——黄金答案含不能认定/不能确认/不能提供确定条件等限制而回答未写时必须判 partial；v1/v2 只读保留。"
+    template_variables:
+      - "question"
+      - "golden_answer"
+      - "answer_summary"
+      - "evidence_refs"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_map v10（DEV-38 迭代候选，experimental）
+  # ========================================
+  - prompt_id: "qa_map"
+    version: 10
+    file: "prompts/qa_map.v10.md"
+    schema_version: "qa_map.v10"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "6895cc4f1e33b6ea2d855acca316ca2d6b65387e3f441ff6b42f592b68b40bb7"
+    changelog: "DEV-38 迭代候选（v9 配对复验 G2 支持率 17/18=94.4%、strict 61.1% 不达标后修复）：区分观众诉求与产品事实，诉求类不得拒答/机械写未确认，事实类用评论没有给出…不能直接确定表述；保持 selection_keys 预览对齐与询问≠确认/噪声/简洁约束。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_reduce v10（DEV-38 迭代候选，experimental）
+  # ========================================
+  - prompt_id: "qa_reduce"
+    version: 10
+    file: "prompts/qa_reduce.v10.md"
+    schema_version: "qa_reduce.v10"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "138f405a31b158e1510cc59409048b80ef608b46ace14573f1f89759bd40a0d0"
+    changelog: "DEV-38 迭代候选（v9 配对复验支持率/strict 不达标后修复）：合并时区分观众诉求与产品事实，不机械追加评论未确认/不误拒答诉求，简洁摘要建议≤100字；保持询问≠确认与噪声过滤约束。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_map v11（DEV-38 迭代候选，experimental）
+  # ========================================
+  - prompt_id: "qa_map"
+    version: 11
+    file: "prompts/qa_map.v11.md"
+    schema_version: "qa_map.v11"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "1d7bdc8e266949735fab2d9899b2dcb48454a7884893fce538294e7e966e9702"
+    changelog: "DEV-38 迭代候选（v10 配对支持率 15 full/3 partial 与旧基线持平，但准确性 correct 3/18=16.7% 低于旧基线 5/18=27.8% 并触发 G3）：补回基于证据缺失的限制性结论、禁用希望确认的能效等级是一级能效等半肯定残句；保留 selection_keys 对齐/询问≠确认/噪声/简洁约束。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_reduce v11（DEV-38 迭代候选，experimental）
+  # ========================================
+  - prompt_id: "qa_reduce"
+    version: 11
+    file: "prompts/qa_reduce.v11.md"
+    schema_version: "qa_reduce.v11"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "bd1b0e6e1356b9af479b6284a2eefd7c5a8b95fc4cfb766ba7e615e06283cf52"
+    changelog: "DEV-38 迭代候选（v10 准确性正确率低于旧基线的 G3 修复）：合并时保留 Map 限制性结论、禁用半肯定断言、限制句用评论没有给出/未说明…不能…表述；保留噪声过滤与简洁摘要。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_map v12（DEV-38 迭代候选，experimental）
+  # ========================================
+  - prompt_id: "qa_map"
+    version: 12
+    file: "prompts/qa_map.v12.md"
+    schema_version: "qa_map.v12"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "87ef620d63071067732e992c96d2fbb0893a43ae4688836e9897ea42cd0a959c"
+    changelog: "DEV-38 迭代候选（v11 配对支持率 3 full/14 partial 不达标，根因：限制句罗列尺码表/成衣尺寸/储存温度等未出现细节被支持率 Judge 判推断）：改为概括限制句并给出五类场景句式，保留 selection_keys 对齐/询问≠确认/噪声/简洁约束。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_reduce v12（DEV-38 迭代候选，experimental）
+  # ========================================
+  - prompt_id: "qa_reduce"
+    version: 12
+    file: "prompts/qa_reduce.v12.md"
+    schema_version: "qa_reduce.v12"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "497e4e257fe2e91269a206f508601406bc6ec38578b0fc2ac2f0a101b5456632"
+    changelog: "DEV-38 迭代候选（v11 支持率不达标修复）：限制结论改为概括表述且合并时不丢失，不罗列未出现检查项；保留噪声过滤与简洁摘要。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_map v13（DEV-38 迭代候选，experimental）
+  # ========================================
+  - prompt_id: "qa_map"
+    version: 13
+    file: "prompts/qa_map.v13.md"
+    schema_version: "qa_map.v13"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "7c91eb605828f65206ae529ff0c8b8306e5018595135acbff2f4c2636ab72930"
+    changelog: "DEV-38 迭代候选（v12 配对支持率 7 full/11 partial 不达标，根因：对全部问题追加限制性推断被支持率 Judge 判 partial）：限制句仅保留在尺码选择与食品保存两类，其余诉求类只答询问禁半肯定断言；保留 selection_keys 对齐/询问≠确认/噪声/简洁约束。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_reduce v13（DEV-38 迭代候选，experimental）
+  # ========================================
+  - prompt_id: "qa_reduce"
+    version: 13
+    file: "prompts/qa_reduce.v13.md"
+    schema_version: "qa_reduce.v13"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "8f3f93814b280d05a9f5f174764500994c28425b5a6d0514abfa4da8bda3367b"
+    changelog: "DEV-38 迭代候选（与 qa_map v13 对齐）：限制句仅保留尺码选择与食品保存两类，其他诉求类只答询问禁半肯定断言，保留噪声过滤与简洁摘要。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_map v14（DEV-38 迭代候选，experimental）
+  # ========================================
+  - prompt_id: "qa_map"
+    version: 14
+    file: "prompts/qa_map.v14.md"
+    schema_version: "qa_map.v14"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "371bfb9fda64f660df625c4e76093782bbae9cdf5c3bff47db95118eff8cab49"
+    changelog: "DEV-38 迭代候选（v13 支持率 13 full/5 partial，strict 72.2% 未达≥15/18；根因：食品限制句被支持率 Judge 判推断）：移除食品限制句，仅尺码选择类保留‘评论没有给出明确推荐尺码，不能直接确定’，其余诉求类只答询问禁半肯定断言。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_reduce v14（DEV-38 迭代候选，experimental）
+  # ========================================
+  - prompt_id: "qa_reduce"
+    version: 14
+    file: "prompts/qa_reduce.v14.md"
+    schema_version: "qa_reduce.v14"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "8114ff7caf909ffd33ebe30666790e3f97fe233b5964d9c3aeedbfc1ff518c8b"
+    changelog: "DEV-38 迭代候选（与 qa_map v14 对齐）：仅尺码类保留固定限制句，食品与其他诉求类不追加限制推断；保留噪声过滤与简洁摘要。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # judge_support v1（DEV-39 Judge 口径对齐，experimental）
+  # ========================================
+  - prompt_id: "judge_support"
+    version: 1
+    file: "prompts/judge_support.v1.md"
+    schema_version: "judge_support.v1"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "43d5eb6feb85c719c49fb288a7b555dc9b5f5b82199e11ebad3874e5b24c0dcf"
+    changelog: "DEV-39 Judge 口径对齐：支持率评审外置并版本化；限制性/否定存在陈述视为证据边界忠实说明、不据此判 partial；语义等价转述算支持；正向未支持细节/范围/询问→断言须降档（partial/none）。"
+    template_variables:
+      - "question"
+      - "answer_summary"
+      - "evidence_texts"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # judge_accuracy v4（DEV-39 Judge 口径对齐，experimental）
+  # ========================================
+  - prompt_id: "judge_accuracy"
+    version: 4
+    file: "prompts/judge_accuracy.v4.md"
+    schema_version: "judge_accuracy.v4"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "ae014327f01b87963cb9134db1c93a6df35ddcdc0c92ce017af6380e1fd4a2f1"
+    changelog: "DEV-39 Judge 口径对齐：区分 A 类可证实/可确定/可评价问题与 B 类意图/需求问题；A 类遗漏限制判 partial、断言相反 wrong+overclaim；B 类覆盖意图核心即 correct、遗漏边界提醒不自动降档；统一 cal_04/cal_16 口径。"
+    template_variables:
+      - "question"
+      - "golden_answer"
+      - "answer_summary"
+      - "evidence_refs"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # judge_accuracy v5（DEV-39 校准修复，experimental）
+  # ========================================
+  - prompt_id: "judge_accuracy"
+    version: 5
+    file: "prompts/judge_accuracy.v5.md"
+    schema_version: "judge_accuracy.v5"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "2a85749cd180727f848fa4773a7d4b6313a7f9f563153059e764e688a5453a7d"
+    changelog: "DEV-39 校准修复（v4 校准 19/20=95%，唯一分歧 cal_03 将 B 类回答新增的未支持属性‘耗电量’误判 correct）：新增 B 类未支持具体属性判 partial/overclaim 硬规则；澄清单纯核心事实错误判 wrong 不自动 overclaim=true。"
+    template_variables:
+      - "question"
+      - "golden_answer"
+      - "answer_summary"
+      - "evidence_refs"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # judge_accuracy v6（DEV-39 方案 A 续：B 类并列要点口径，experimental）
+  # ========================================
+  - prompt_id: "judge_accuracy"
+    version: 6
+    file: "prompts/judge_accuracy.v6.md"
+    schema_version: "judge_accuracy.v6"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "07983d958ff0d7d0bcd185ed42e372c6b9e109b97dde58c71a524c69f142019f"
+    changelog: "DEV-39 方案 A 续（从 v5 只增不减）：新增 B 类并列要点口径——黄金并列多个表现维度时，覆盖主要意图对象与核心观察/确认动作即 correct，未展开次要延伸维度（如未写延展/轻薄/厚度）不降档；仅答次要附加诉求（现场演示/是否合适）仍判 partial；头部模板变量注释去花括号，避免 Judge 输入重复注入。"
+    template_variables:
+      - "question"
+      - "golden_answer"
+      - "answer_summary"
+      - "evidence_refs"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_map v15（DEV-39 收紧候选，experimental）
+  # ========================================
+  - prompt_id: "qa_map"
+    version: 15
+    file: "prompts/qa_map.v15.md"
+    schema_version: "qa_map.v15"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "43d9c604aac0cba6aaa5a4768c39accde6761a16091572f99bec718113b5624d"
+    changelog: "DEV-39 收紧候选（从 v14 只增不减）：禁全称概括（均/都/所有/全部）、禁跨评论拼接、对象与动作优先评论原词（开袋后不写开封后）；仅 A 类可证实问题末尾补一句简短限制句，B 类意图/需求不追加限制句；保留 selection_keys 对齐、询问≠确认、噪声与简洁约束。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_reduce v15（DEV-39 收紧候选，experimental）
+  # ========================================
+  - prompt_id: "qa_reduce"
+    version: 15
+    file: "prompts/qa_reduce.v15.md"
+    schema_version: "qa_reduce.v15"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "55bacd1ce0bfae905a25448951ec753f745ad6750747d5509de6020119ffee17"
+    changelog: "DEV-39 收紧候选（与 qa_map v15 对齐）：禁全称概括、禁跨评论拼接、原词优先；仅 A 类可证实问题保留简短限制句，B 类意图/需求不追加限制句；保留噪声过滤与简洁摘要。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_map v16（DEV-39 小样本校准候选，experimental）
+  # ========================================
+  - prompt_id: "qa_map"
+    version: 16
+    file: "prompts/qa_map.v16.md"
+    schema_version: "qa_map.v16"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "57e19a0d350977dd71a6fe47baeee96ea6594fbed299d54e639b9f7e454ada62"
+    changelog: "DEV-39 小样本校准候选（从 v15 只增不减）：V15 小样本 accuracy 17/18（美妆护肤-02#r1 因‘想核实质地推开给看看的体验’同义反复被判 partial）；v16 新增 B 类答案具体化规则，不得用问题原词同义反复，需写清观众想确认/观察的具体内容且只用评论原文对象与动作。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_reduce v16（DEV-39 小样本校准候选，experimental）
+  # ========================================
+  - prompt_id: "qa_reduce"
+    version: 16
+    file: "prompts/qa_reduce.v16.md"
+    schema_version: "qa_reduce.v16"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "f8a0ace3b6ccb1a2e00af733ba89a1ffeef35f7b2b5bb6caab9229c36c14ecb0"
+    changelog: "DEV-39 小样本校准候选（与 qa_map v16 对齐）：新增 B 类答案具体化规则，禁止问题原词同义反复；保留 v15 禁全称概括/禁跨评论拼接/原词优先/A 类限制句/B 类不追加限制句。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_map v17（DEV-39 小样本校准候选，experimental）
+  # ========================================
+  - prompt_id: "qa_map"
+    version: 17
+    file: "prompts/qa_map.v17.md"
+    schema_version: "qa_map.v17"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "b01fc10672f327e4afcd63afac641ad8ff6dd93718fa3f8722cd90e7bc0d8666"
+    changelog: "DEV-39 小样本校准候选（从 v16 只增不减）：v16 小样本美妆护肤-02 回答漂移到现场演示/是否合适，遗漏核心观察质地意图；v17 新增 B 类核心意图聚焦规则，次要附加诉求不替代核心回答（保留 v16 B 类具体化及 v15 全部规则）。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_reduce v17（DEV-39 小样本校准候选，experimental）
+  # ========================================
+  - prompt_id: "qa_reduce"
+    version: 17
+    file: "prompts/qa_reduce.v17.md"
+    schema_version: "qa_reduce.v17"
+    model_family: "qwen"
+    status: "experimental"
+    sha256: "574260660dcf3e9d8395a571c669a2d2c5e15879a6cf94552147b25e7fc14a78"
+    changelog: "DEV-39 小样本校准候选（与 qa_map v17 对齐）：新增 B 类核心意图聚焦规则，不把现场演示/详细参数/退货/购买意向等次要附加诉求当作核心意图；保留 v16 B 类具体化与 v15 全部规则。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_map v18（DEV-39 缺陷修复候选，experimental）
+  # ========================================
+  - prompt_id: "qa_map"
+    version: 18
+    file: "prompts/qa_map.v18.md"
+    schema_version: "qa_map.v18"
+    model_family: "qwen"
+    status: "active"
+    sha256: "93399dfe6122cb9666ce7b6f9d5553864764827eead3a5f7f3055281e193971b"
+    changelog: "DEV-39 缺陷修复候选（规则与 v17 等价）：v15–v17 模板头部“模板变量”注释误写了 {comments_block}，业务拼装 replace 时把评论数据块在注释处与底部各插入一次，导致 full20 输入 token 翻倍（4.34M vs 旧 2.29M）；v18 从头部注释移除该占位符，仅保留底部真实数据区块。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_index"
+      - "chunk_count"
+      - "selection_keys"
+      - "comment_count"
+      - "history_context"
+    updated_at: "2026-12-19"
+
+  # ========================================
+  # qa_reduce v18（DEV-39 缺陷修复候选，experimental）
+  # ========================================
+  - prompt_id: "qa_reduce"
+    version: 18
+    file: "prompts/qa_reduce.v18.md"
+    schema_version: "qa_reduce.v18"
+    model_family: "qwen"
+    status: "active"
+    sha256: "dafd04e70bcf0214f80e1341169e1f6396b95e8147544b5c3f3bf6292f6bb0a7"
+    changelog: "DEV-39 缺陷修复候选（与 qa_map v18 对齐，规则与 v17 等价）：修复 v15–v17 头部注释误写 {qa_summaries} 导致各块 Map 输出被注入两次的问题，仅保留底部真实数据区块。"
+    template_variables:
+      - "user_question"
+      - "conversation_context"
+      - "snapshot_id"
+      - "chunk_count"
+      - "history_context"
+    updated_at: "2026-12-19"

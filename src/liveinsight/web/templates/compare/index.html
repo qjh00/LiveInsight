@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LiveInsight · 同房间多场对比</title>
+<style>
+{% autoescape false %}{% include 'partials/_theme.css' %}{% endautoescape %}
+
+  /* ========== 进度 ========== */
+  .progress { margin-bottom: 16px; }
+  .progress.running { background: #fdf6ec; border-color: #faecd8; }
+  .progress.failed { background: #fef0f0; border-color: #fde2e2; }
+  .progress.succeeded { background: #f0f9eb; border-color: #e1f3d8; }
+  .progress .compare-progress { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .compare-item-count { font-size: 12px; color: #909399; width: 100%; }
+
+  /* ========== 表单控件 ========== */
+  .room-select select { min-width: 220px; font-weight: 500; }
+
+  /* ========== 房间 / 场次选择 ========== */
+  .session-list { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+  .session-list label {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 10px; border: 1px solid transparent; border-radius: 4px;
+    cursor: pointer; transition: background 0.15s;
+  }
+  .session-list label:hover { background: #f5f7fa; }
+  .session-list input[type=checkbox] { width: 15px; height: 15px; accent-color: #409eff; }
+  .session-list small { color: #909399; font-family: ui-monospace, Menlo, monospace; }
+
+  /* ========== 对比结果 ========== */
+  .compare-item {
+    border: 1px solid #ebeef5;
+    border-left: 3px solid #409eff;
+    border-radius: 4px;
+    margin-bottom: 12px;
+    padding: 12px 16px;
+    background: #fff;
+  }
+  .compare-item.common { border-left-color: #67c23a; }
+  .compare-item.appeared { border-left-color: #409eff; }
+  .compare-item.disappeared { border-left-color: #f56c6c; }
+  .compare-item.changed { border-left-color: #e6a23c; }
+  .compare-item strong { color: #1f2d3d; }
+  .compare-item .item-summary { color: #606266; margin: 4px 0 0; }
+
+  /* ========== 图例 ========== */
+  .cat-legend { font-size: 12px; color: #909399; margin: 0 0 12px; }
+  .cat-legend .chip { margin-right: 6px; }
+  .cat-legend .chip.common { border-left: 3px solid #67c23a; }
+  .cat-legend .chip.appeared { border-left: 3px solid #409eff; }
+  .cat-legend .chip.disappeared { border-left: 3px solid #f56c6c; }
+  .cat-legend .chip.changed { border-left: 3px solid #e6a23c; }
+
+  /* ========== 引用（DEV-41 R-41-03：含评论原文） ========== */
+  .cite-list { font-size: 12px; color: #909399; margin: 6px 0 0; padding-left: 18px; }
+  .cite-list .cite-invalid { color: #f56c6c; }
+  .cite-list .cite-source { color: #909399; }
+  .cite-list li { margin: 4px 0; }
+  .cite-content { display: block; margin-top: 2px; color: #303133; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+  .cite-author { color: #606266; margin-left: 6px; }
+  .cite-time { color: #c0c4cc; margin-left: 6px; }
+  .cite-unavailable { color: #e6a23c; margin-left: 6px; }
+
+  /* ========== 筛选条（DEV-41 R-41-06 / DEV-46 R-46-03） ========== */
+  .filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+  .filter-bar label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #606266; }
+  .filter-control {
+    width: 160px; height: 36px; padding: 6px 10px;
+    font-size: 14px; line-height: 1.4;
+    color: #303133; background: #fff;
+    border: 1px solid #dcdfe6; border-radius: 4px;
+  }
+  .filter-actions { display: flex; align-items: center; gap: 8px; }
+  .filter-actions .btn { height: 36px; padding: 0 16px; }
+  .filter-error { color: #e6a23c; font-size: 12px; margin-top: 8px; }
+  .empty-hint { color: #909399; font-size: 13px; padding: 8px 0; }
+
+  .compare-summary { font-weight: 600; color: #1f2d3d; margin-bottom: 12px; }
+
+  /* ========== 覆盖声明 ========== */
+  .coverage {
+    margin-top: 16px; padding: 12px 16px;
+    background: #fafafa; border: 1px solid #ebeef5; border-radius: 4px;
+    font-size: 13px; color: #606266;
+  }
+  .coverage strong { color: #303133; }
+  .coverage ul { margin: 6px 0 0; padding-left: 20px; }
+  .coverage li { margin: 2px 0; }
+
+  /* ========== 导出区 ========== */
+  .export-bar {
+    margin-top: 16px; padding-top: 16px;
+    border-top: 1px solid #ebeef5;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  .export-bar strong { color: #303133; font-size: 14px; }
+
+  /* ========== 响应式 ========== */
+  @media (max-width: 640px) {
+    select { min-width: 100%; }
+  }
+</style>
+<script src="https://unpkg.com/htmx.org@1.9.12"></script>
+</head>
+<body hx-headers='{"X-Session-Token": "{{ token }}"}'>
+
+<header class="app-header">
+  <div class="brand"><strong>LiveInsight</strong><span class="badge">直播评论洞察</span></div>
+  {% set active_nav = 'compare' %}
+  {% set nav_session_id = '' %}
+  {% include 'partials/_nav.html' %}
+</header>
+
+<main class="app-main">
+
+<div class="page-header">
+  <div>
+    <h1>同房间多场对比</h1>
+    <p class="page-subtitle">选择同一房间的 2–5 场已完成主题分析的场次，对比主题变化。</p>
+  </div>
+</div>
+
+{# Local/Remote notice #}
+{% if model_external %}
+<div class="chip warn block">本次对比会将主题结论与证据引用发送至 {{ model_external_name }}</div>
+{% else %}
+<div class="chip block">本地假模型演示模式 · 数据不出本机</div>
+{% endif %}
+
+{# ===== 1. 选择区（DEV-41：房间仅保留有 ≥2 场已完成主题分析者 + 统一筛选） ===== #}
+<div class="card" id="select-area">
+  <h3>选择房间与筛选场次</h3>
+  <form id="compare-filter" method="get" action="/compare" class="filter-bar">
+    {% if rooms %}
+    <label>房间
+      <select id="room-select" name="room_id" class="room-select" onchange="this.form.submit()">
+        {% for r in rooms %}
+          <option value="{{ r }}" {% if r == selected_room %}selected{% endif %}>{{ r }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <label>平台
+      <select name="platform" class="filter-control">
+        <option value="">全部平台</option>
+        {% for p in platform_options %}
+        <option value="{{ p.value }}"{% if filter_platform == p.value %} selected{% endif %}>{{ p.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>创建时间（起）
+      <input type="date" name="date_from" class="filter-control" value="{{ filter_date_from }}">
+    </label>
+    <label>创建时间（止）
+      <input type="date" name="date_to" class="filter-control" value="{{ filter_date_to }}">
+    </label>
+    <label>数据类型
+      <select name="data_type" class="filter-control">
+        <option value="">全部类型</option>
+        {% for dt in data_type_options %}
+        <option value="{{ dt.value }}"{% if filter_data_type == dt.value %} selected{% endif %}>{{ dt.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="filter-actions">
+      <button class="btn" type="submit">筛选</button>
+      <a class="btn secondary" href="/compare{% if selected_room and not room_ineligible %}?room_id={{ selected_room|urlencode }}{% endif %}">重置</a>
+    </div>
+  </form>
+  {% if filter_error %}<div class="filter-error" role="alert">{{ filter_error }}</div>{% endif %}
+  {% if not rooms %}
+  <div class="empty-hint" id="no-rooms-hint">暂无可对比的房间（需要同一房间至少 2 场已完成主题分析）</div>
+  {% endif %}
+</div>
+
+{% if selected_room %}
+<div class="card" id="session-area">
+  <h3>选择场次（至少 2 场）</h3>
+  {% if room_ineligible %}
+    <div class="empty-hint" id="room-ineligible-hint">该房间暂无可对比场次（需要至少 2 场已完成主题分析）</div>
+  {% else %}
+    {% if sessions %}
+    <input type="text" id="compare-question" placeholder="聚焦问题（可选）例如：对比这些场次的物流时效变化" style="width:100%;margin-bottom:8px;">
+    <div class="session-list">
+      {% for s in sessions %}
+      <label>
+        <input type="checkbox" class="session-cb" value="{{ s.session_id }}">
+        <span><strong>{{ s.name }}</strong></span>
+        <small>{{ s.created_date }} · {{ s.platform_label }} · {{ s.primary_source_label }} · {{ s.session_id[-12:] }}</small>
+      </label>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if insufficient %}
+    <div class="empty-hint" id="insufficient-hint">筛选后不足 2 场，无法对比</div>
+    {% endif %}
+    {% if sessions %}
+    <div style="margin-top:12px;"><button class="btn" onclick="submitCompare()">开始对比</button></div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endif %}
+
+{# ===== 2. 运行状态 + 轮询 ===== #}
+{% if run_data %}
+{% set run = run_data.compare_run %}
+<div id="progress-area" class="card progress progress-{{ run.status }}"
+     {% if run.status in ('queued', 'running') %}
+     hx-get="/compare/{{ compare_run_id }}/progress"
+     hx-trigger="every 2s"
+     hx-swap="innerHTML"
+     {% endif %}>
+  {% include 'compare/_progress.html' %}
+</div>
+{% endif %}
+
+{# ===== 3. 结果区 ===== #}
+{% if run_data and run_data.compare_run.status == 'succeeded' %}
+<div id="result-area" hx-get="/compare/{{ compare_run_id }}/result" hx-trigger="load" hx-swap="innerHTML">
+  <div class="card"><div class="empty-hint">加载对比结果中...</div></div>
+</div>
+{% endif %}
+
+</main>
+
+<footer class="app-footer">LiveInsight · 直播评论洞察</footer>
+
+<script>
+async function submitCompare() {
+  const cbs = document.querySelectorAll('.session-cb:checked');
+  const ids = Array.from(cbs).map(c => c.value);
+  if (ids.length < 2) { alert('至少选择 2 场'); return; }
+  if (ids.length > 5) { alert('最多选择 5 场'); return; }
+  const q = document.getElementById('compare-question').value.trim();
+  const resp = await fetch('/api/v1/compare', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-Session-Token': '{{ token }}'},
+    body: JSON.stringify({session_ids: ids, compare_question: q})
+  });
+  if (!resp.ok) {
+    const e = await resp.json().catch(() => ({}));
+    alert('提交失败: ' + (e.message || resp.status));
+    return;
+  }
+  location.href = '/compare?room_id={{ selected_room }}&compare_run_id=' + (await resp.json()).compare_run_id;
+}
+</script>
+</body>
+</html>

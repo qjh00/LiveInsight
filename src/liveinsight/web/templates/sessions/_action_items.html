@@ -1,0 +1,97 @@
+{# DEV-ACT-01：行动项面板 HTMX partial #}
+
+<div class="action-header">
+  <span class="action-title">行动项</span>
+  <span class="action-stats">
+    共 {{ total }} 条 · 进行中 {{ in_progress_count }} · 已完成 {{ done_count }}
+  </span>
+</div>
+
+{# --- 快速创建表单 --- #}
+<div class="action-form">
+  <form
+    hx-post="/api/v1/sessions/{{ session_id }}/action-items"
+    hx-target="#action-items-panel"
+    hx-swap="innerHTML"
+    hx-indicator="#action-items-spinner">
+    <div class="action-form-row">
+      <input name="title" placeholder="行动项标题（必填）" required maxlength="200">
+      <input name="owner" placeholder="负责人（可选）" maxlength="50">
+      <select name="status">
+        {% for opt in status_options %}
+        <option value="{{ opt.value }}" {% if opt.value == 'pending' %}selected{% endif %}>{{ opt.label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn sm">创建</button>
+    </div>
+    <div class="action-form-note">
+      <input name="note" placeholder="备注（可选，≤500 字）" maxlength="500">
+    </div>
+  </form>
+  <div id="action-items-spinner" class="htmx-indicator spinner">保存中...</div>
+</div>
+
+{# --- 列表 --- #}
+{% if items %}
+{% for item in items %}
+<div class="action-item">
+  <div class="action-item-head">
+    {# 状态徽章 #}
+    <span class="status-badge
+       {% if item.status == 'done' %}status-done
+       {% elif item.status == 'in_progress' %}status-running
+       {% else %}status-gapped{% endif %}">
+      {% if item.status == 'pending' %}待处理
+      {% elif item.status == 'in_progress' %}进行中
+      {% else %}已完成{% endif %}
+    </span>
+
+    <span class="action-item-title">{{ item.title }}</span>
+
+    {% if item.owner %}
+    <span class="action-item-owner">负责人：{{ item.owner }}</span>
+    {% endif %}
+
+    <span class="action-btns">
+      {# 状态快速切换按钮 #}
+      {% if item.status != 'done' %}
+      <button type="button" class="btn secondary sm"
+              hx-patch="/api/v1/action-items/{{ item.item_id }}"
+              hx-vals='{"status":"{% if item.status == "pending" %}in_progress{% else %}done{% endif %}"}'
+              hx-target="#action-items-panel"
+              hx-swap="innerHTML">
+        {% if item.status == 'pending' %}开始{% else %}完成{% endif %}
+      </button>
+      {% endif %}
+
+      {% if item.status != 'pending' %}
+      <button type="button" class="btn secondary sm"
+              hx-patch="/api/v1/action-items/{{ item.item_id }}"
+              hx-vals='{"status":"pending"}'
+              hx-target="#action-items-panel"
+              hx-swap="innerHTML">
+        重置
+      </button>
+      {% endif %}
+
+      {# 删除 #}
+      <button type="button" class="btn danger-ghost"
+              hx-delete="/api/v1/action-items/{{ item.item_id }}"
+              hx-target="#action-items-panel"
+              hx-swap="innerHTML"
+              hx-confirm="确认删除「{{ item.title }}」？">
+        删除
+      </button>
+    </span>
+  </div>
+  {% if item.note %}
+  <div class="action-note">{{ item.note }}</div>
+  {% endif %}
+  <div class="action-meta">
+    创建: {{ item.created_at }} · 更新: {{ item.updated_at }}
+  </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="empty-state">暂无行动项，请在上方创建第一条</div>
+{% endif %}

@@ -1,0 +1,48 @@
+# DEV-35 ENT-T4：最小 docker-compose.yml
+# ---------------------------------------------------------------------
+# 使用：docker compose up -d
+# 数据持久化：./data 目录挂到容器内 /app/data
+# 环境变量：.env 或直接在这里覆盖
+
+services:
+  liveinsight:
+    build: .
+    container_name: liveinsight
+    restart: unless-stopped
+    # 安全默认：只绑定容器内 127.0.0.1
+    # 对外暴露需显式设置 LIVEINSIGHT_ALLOW_NON_LOOPBACK=true
+    ports:
+      - "127.0.0.1:8768:8765"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - LIVEINSIGHT_HOST=127.0.0.1
+      - LIVEINSIGHT_PORT=8765
+      - LIVEINSIGHT_ENV=prod
+      # 可选：本地 LLM
+      # - MODEL_BASE_URL=http://host.docker.internal:8000/v1
+      # - MODEL_NAME=qwen2.5-72b
+      # 可选：Postgres
+      # - DB_URL=postgresql://user:pwd@host:5432/liveinsight
+      # 可选：暴露非回环（生产部署前必须设）
+      # - LIVEINSIGHT_ALLOW_NON_LOOPBACK=true
+
+    # ---- 生产外部部署（Linux 云服务器 / 公网）----
+    # 默认安全：LIVEINSIGHT_HOST=127.0.0.1 + ports "127.0.0.1:8765:8765"
+    #          → 容器只在本机可访问，外部请求被安全拒接
+    # 如需公网可访问，必须同时改三项（都要改，缺一不可）：
+    #   1) ports:        "0.0.0.0:8765:8765"   （移除 127.0.0.1 绑定）
+    #   2) LIVEINSIGHT_HOST=0.0.0.0            （容器内 uvicorn 监听所有接口）
+    #   3) LIVEINSIGHT_ALLOW_NON_LOOPBACK=true （放行非回环绑定）
+    # Windows 本机 Docker Desktop 端口转发自动生效，localhost:8765 可访问
+    # Linux / 云服务器：安全默认只可本机访问，公网部署必须同时改上面三项
+
+    # healthcheck：用 python 内置 http.client，不依赖 apt 装 curl
+    # python:3.12-slim 基础镜像没有 curl → 健康检查命令 exit code 127 → 容器永远 unhealthy
+    # 原理：request 成功（不抛异常）exit 0；任何连接失败/超时/拒绝抛异常 → python 进程非零 exit
+    healthcheck:
+      test: ["CMD", "python", "-c", "import http.client,sys; http.client.HTTPConnection('127.0.0.1',8765,timeout=2).request('GET','/health'); sys.exit(0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

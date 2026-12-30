@@ -1,0 +1,18 @@
+[
+  {
+    "room_id": "room_live_001",
+    "content": "JSON 示例：有运费险吗",
+    "recv_at": 1797434460,
+    "msg_id": "j001",
+    "user_id": "u201",
+    "nickname": "虚构观众201"
+  },
+  {
+    "room_id": "room_live_001",
+    "content": "JSON 示例：面料会起球吗",
+    "recv_at": 1797434520,
+    "msg_id": "j002",
+    "user_id": "u202",
+    "nickname": "虚构观众202"
+  }
+]

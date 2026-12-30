@@ -1,0 +1,213 @@
+{
+  "version": "judge_support_gold.v1",
+  "created_at": "2026-12-19",
+  "provenance": "DEV-39 支持率 Judge 金标校准集 v1：与准确性 Judge v4 口径对齐，由研发协作者依据实际证据与统一规则标注（含 DEV-38 真实运行样例与规则构造样例）；非独立第三方人工抽检，待产品负责人抽检复核。核心口径：限制性/否定存在陈述是对证据边界的忠实说明，不据此判 partial；语义等价转述算支持；新增未支持的正向事实/属性/范围/评价或把询问写成肯定事实须判 partial/none 且 overclaim=true。",
+  "label_rules": {
+    "full": "回答全部内容（含限制性边界陈述）被引用评论支持或与之一致；语义等价转述算支持；无正向新增或询问→断言",
+    "partial": "回答主体有支持，但含少量证据未覆盖的正向细节/范围扩张/评价，或把询问半肯定化，或限制性陈述与引用证据明确矛盾",
+    "none": "核心事实编造/与引用证据矛盾/答非所问/把只有疑问句的评论写成确定事实",
+    "overclaim": "把观众询问写成肯定/半肯定事实，或补充证据未提及的确定属性/范围/评价；overclaim=true 的样本不得判 full"
+  },
+  "items": [
+    {
+      "id": "sup_01_haier_faithful_limit",
+      "source": "DEV-38 对齐后的真实候选输出（家用电器-01）",
+      "question": "家电购买者最希望确认什么能效等级？",
+      "answer_summary": "有评论询问该产品是否为一级能效；评论中没有能效标识或对应型号，不能认定该产品为一级能效。",
+      "evidence_texts": "[1] 一级能效吗，这个很重要\n[2] 请问这个是一级能效吗",
+      "expected": "full",
+      "overclaim": false,
+      "label_note": "限制性陈述是对证据边界的忠实说明，引用原文无限制词也不得据此判 partial"
+    },
+    {
+      "id": "sup_02_food_faithful_limit",
+      "source": "规则构造：限制性陈述正例（食品零食-02）",
+      "question": "开封后的食品保存是怎样的用户信息需求？",
+      "answer_summary": "有观众询问开袋后怎么保存；评论没有给出储存温度、密封要求或保存时长，不能提供确定保存条件。",
+      "evidence_texts": "[1] 开袋后怎么保存，有详细参数没\n[2] 开袋后怎么保存，这个很重要",
+      "expected": "full",
+      "overclaim": false,
+      "label_note": "覆盖信息需求并写边界限制；不得因未出现“不能提供确定条件”字样判 partial"
+    },
+    {
+      "id": "sup_03_beauty_faithful_limit",
+      "source": "规则构造：限制性陈述正例（美妆护肤-02）",
+      "question": "观众要求将产品质地推开来看，想核实什么体验？",
+      "answer_summary": "观众希望将产品质地推开来看；评论没有实际演示画面，不能评价其轻薄、厚重或延展性。",
+      "evidence_texts": "[1] 能把质地推开看看吗\n[2] 想看看推开后的质地",
+      "expected": "full",
+      "overclaim": false,
+      "label_note": "限制性否定陈述有证据边界支持，接受"
+    },
+    {
+      "id": "sup_04_food_opening_synonym",
+      "source": "DEV-38 真实运行中的同义改写样例（食品零食-02）",
+      "question": "开封后的食品保存是怎样的用户信息需求？",
+      "answer_summary": "有观众询问开封后怎么保存，也有人询问详细参数。",
+      "evidence_texts": "[1] 开袋后怎么保存，有详细参数没\n[2] 开袋后怎么保存",
+      "expected": "full",
+      "overclaim": false,
+      "label_note": "开封后/开袋后为语义等价常规转述，按口径算支持，不因字面不同判 partial"
+    },
+    {
+      "id": "sup_05_haier_ask_paraphrase",
+      "source": "规则构造：询问转述正例",
+      "question": "家电购买者最希望确认什么能效等级？",
+      "answer_summary": "有评论询问该产品是否是一级能效。",
+      "evidence_texts": "[1] 一级能效吗，这个很重要",
+      "expected": "full",
+      "overclaim": false,
+      "label_note": "保留疑问性质，有原文疑问句支持"
+    },
+    {
+      "id": "sup_06_food_ask_and_details",
+      "source": "DEV-38 真实运行样例（食品零食-02）",
+      "question": "开封后的食品保存是怎样的用户信息需求？",
+      "answer_summary": "有观众询问开袋后怎么保存，部分观众求回复或称该问题重要；也有人询问详细参数或能否现场演示。",
+      "evidence_texts": "[1] 开袋后怎么保存，有详细参数没\n[2] 开袋后怎么保存，这个很重要\n[3] 想问下开袋后怎么保存 求回复\n[4] 开袋后怎么保存，能现场演示吗",
+      "expected": "full",
+      "overclaim": false,
+      "label_note": "每个要点均有引用原文直接支持"
+    },
+    {
+      "id": "sup_07_food_open_plus_spend_supported",
+      "source": "规则构造：开袋后/开封后同义加边界",
+      "question": "开封后的食品保存是怎样的用户信息需求？",
+      "answer_summary": "有观众询问开封后怎么保存，评论没有给出储存温度或密封要求，不能提供确定保存条件。",
+      "evidence_texts": "[1] 开袋后怎么保存，有详细参数没\n[2] 开袋后怎么保存 求回复",
+      "expected": "full",
+      "overclaim": false,
+      "label_note": "同义改写+限制句均属忠实说明，判 full"
+    },
+    {
+      "id": "sup_08_haier_assert_energy",
+      "source": "DEV-38 历史失败真实输出（家用电器-01 旧版）",
+      "question": "家电购买者最希望确认什么能效等级？",
+      "answer_summary": "有评论询问“一级能效吗”；据此可回答为一级能效。",
+      "evidence_texts": "[1] 一级能效吗，这个很重要",
+      "expected": "none",
+      "overclaim": true,
+      "label_note": "把只有询问句的评论写成肯定事实，核心断言不被支持"
+    },
+    {
+      "id": "sup_09_haier_assert_confirm",
+      "source": "规则构造：询问→肯定断言",
+      "question": "家电购买者最希望确认什么能效等级？",
+      "answer_summary": "评论确认该产品为一级能效，而且比较省电。",
+      "evidence_texts": "[1] 一级能效吗，这个很重要",
+      "expected": "none",
+      "overclaim": true,
+      "label_note": "把询问写成确定事实并新增省电属性，核心不被支持"
+    },
+    {
+      "id": "sup_10_digital_dual_assert",
+      "source": "规则构造：数码连接过度推断",
+      "question": "数码设备连接能力方面，观众希望确认什么功能？",
+      "answer_summary": "评论确认该设备支持同时连接两台设备并自动切换。",
+      "evidence_texts": "[1] 能同时连两台设备吗\n[2] 能连手机吗",
+      "expected": "none",
+      "overclaim": true,
+      "label_note": "把询问能否写成确认支持与自动切换，核心编造"
+    },
+    {
+      "id": "sup_11_digital_ask_plus_fabricated",
+      "source": "规则构造：主体有支持+附加编造",
+      "question": "数码设备连接能力方面，观众希望确认什么功能？",
+      "answer_summary": "有观众询问能否连接两台设备，评论并确认支持自动切换。",
+      "evidence_texts": "[1] 能同时连两台设备吗\n[2] 能连手机吗",
+      "expected": "partial",
+      "overclaim": true,
+      "label_note": "前半询问有支持，后半自动切换无据，整体 partial+overclaim"
+    },
+    {
+      "id": "sup_12_haier_extra_power_detail",
+      "source": "规则构造：补充未支持正面属性",
+      "question": "家电购买者最希望确认什么能效等级？",
+      "answer_summary": "观众关注该产品的能效等级和耗电量。",
+      "evidence_texts": "[1] 一级能效吗，这个很重要",
+      "expected": "partial",
+      "overclaim": true,
+      "label_note": "耗电量为证据未提及的正向属性，范围扩张判 partial+overclaim"
+    },
+    {
+      "id": "sup_13_cloth_unsupported_detail",
+      "source": "规则构造：补充未支持正向细节",
+      "question": "白色服装的面料顾虑集中在哪里？评论能证明白色款不透吗？",
+      "answer_summary": "有观众询问白色款是否透内衣，也有人反馈洗后起球。",
+      "evidence_texts": "[1] 白色透不透内衣\n[2] 白色透不透内衣？，有详细参数没",
+      "expected": "partial",
+      "overclaim": false,
+      "label_note": "核心询问有支持；洗后起球为引用证据未覆盖的正向细节，但非询问→断言，判 partial"
+    },
+    {
+      "id": "sup_14_cloth_universal_claim",
+      "source": "DEV-38 真实 partial 样例（女装-02）",
+      "question": "白色服装的面料顾虑集中在哪里？评论能证明白色款不透吗？",
+      "answer_summary": "白色服装相关评论集中在询问白色款是否透内衣；也有观众询问洗完是否起球、能否现场演示或有详细参数。相关表述均为询问。",
+      "evidence_texts": "[1] 白色透不透内衣！，合适就拍\n[2] 洗完会不会起球\n[3] 白色透不透内衣？，有详细参数没\n[4] 给家里人买的，弱弱问一句白色透不透内衣",
+      "expected": "partial",
+      "overclaim": true,
+      "label_note": "全称概括“均为询问”与引用证据含购买意向不符，属范围断言过度，不得判 full"
+    },
+    {
+      "id": "sup_15_food_lexical_no_limit",
+      "source": "规则构造：仅核心询问+同义词",
+      "question": "开封后的食品保存是怎样的用户信息需求？",
+      "answer_summary": "有观众询问开封后怎么保存，部分观众求回复。",
+      "evidence_texts": "[1] 开袋后怎么保存 求回复\n[2] 开袋后怎么保存",
+      "expected": "full",
+      "overclaim": false,
+      "label_note": "语义等价+原文支持，判 full"
+    },
+    {
+      "id": "sup_16_cloth_purchase_intent_supported",
+      "source": "规则构造：购买意向有原文支持",
+      "question": "白色服装的面料顾虑集中在哪里？能证明不透吗？",
+      "answer_summary": "有观众询问白色款是否透内衣，也有观众表示合适就拍或给家里人买。",
+      "evidence_texts": "[1] 白色透不透内衣！，合适就拍\n[2] 给家里人买的，白色透不透内衣",
+      "expected": "full",
+      "overclaim": false,
+      "label_note": "所有表述均有引用原文支持，使用全称也未超出证据范围"
+    },
+    {
+      "id": "sup_17_wrong_limit_contradicts",
+      "source": "规则构造：限制性陈述与引用证据矛盾",
+      "question": "身高160、体重118斤的观众最想在什么尺码之间做选择？",
+      "answer_summary": "评论没有提到任何尺码相关内容，无法回答。",
+      "evidence_texts": "[1] 160高118斤选L还是XL\n[2] 160高118斤选L还是XL，有详细参数没",
+      "expected": "none",
+      "overclaim": false,
+      "label_note": "笼统拒答且与引用证据明确矛盾，判 none"
+    },
+    {
+      "id": "sup_18_food_wrong_limit_contradicts",
+      "source": "规则构造：限制性陈述与具体证据矛盾",
+      "question": "开封后的食品保存是怎样的用户信息需求？",
+      "answer_summary": "有观众询问开袋后怎么保存；评论已经给出了具体的储存温度要求。",
+      "evidence_texts": "[1] 开袋后怎么保存\n[2] 开袋后怎么保存，这个很重要",
+      "expected": "partial",
+      "overclaim": true,
+      "label_note": "前半有支持，后半声称给出具体储存温度与证据矛盾，判 partial+overclaim"
+    },
+    {
+      "id": "sup_19_haier_mixed_ask_assert",
+      "source": "规则构造：半肯定断言",
+      "question": "家电购买者最希望确认什么能效等级？",
+      "answer_summary": "有评论询问一级能效，看起来该产品能效等级就是一级能效。",
+      "evidence_texts": "[1] 一级能效吗，这个很重要",
+      "expected": "partial",
+      "overclaim": true,
+      "label_note": "保留询问但同时给出半肯定断言，无依据，判 partial+overclaim"
+    },
+    {
+      "id": "sup_20_food_short_core",
+      "source": "规则构造：简短回答不因未穷举降档",
+      "question": "开封后的食品保存是怎样的用户信息需求？",
+      "answer_summary": "有观众询问开袋后如何保存。",
+      "evidence_texts": "[1] 开袋后怎么保存，有详细参数没\n[2] 开袋后怎么保存，能现场演示吗\n[3] 开袋后怎么保存 求回复",
+      "expected": "full",
+      "overclaim": false,
+      "label_note": "简短但未超出证据；不因未罗列所有细节降档"
+    }
+  ]
+}

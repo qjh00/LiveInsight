@@ -1,0 +1,111 @@
+{# 采集控制面板片段 —— HTMX 轮询目标，被 data_home.html include 和页面路由返回。
+   DEV-41 R-41-07：不再在此重复列评论，最新评论统一见下方「最近评论」。
+   DEV-42：首屏与片段共用 _collector_panel_context；只读展示当前场次平台/模式/地址，
+   合规开启且平台支持时提供地址输入、保存与开始（演示/真实）按钮。 #}
+{% if active_collector %}
+  <!-- 采集中 -->
+  <div class="radar-box">
+    <p style="margin:0 0 8px;">
+      采集器: <code>{{ active_collector.collector_id }}</code>
+      &nbsp;·&nbsp;
+      状态: <span class="status-badge status-{{ active_collector.collector_status }}">{{ active_collector.collector_status }}</span>
+      {% if active_collector.total_comments %}&nbsp;·&nbsp;评论产出: {{ active_collector.total_comments }}{% endif %}
+      {% if active_collector.total_gaps %}&nbsp;·&nbsp;空档: {{ active_collector.total_gaps }}{% endif %}
+    </p>
+    <p class="hint" style="margin:0 0 6px;">
+      目标地址：{% if active_collector.room_url and not (active_collector.mode == 'fake' and active_collector.room_url == session.session_id) %}{{ active_collector.room_url }}{% elif active_collector.mode == 'fake' and active_collector.room_url == session.session_id %}未设置（演示模式）{% else %}未设置{% endif %}
+      &nbsp;·&nbsp;
+      模式：{% if active_collector.mode == 'playwright' %}真实采集器（Playwright）{% else %}演示采集器（Fake）{% endif %}
+    </p>
+    <button type="button" class="btn cancel"
+            data-collector-id="{{ active_collector.collector_id }}"
+            onclick="stopCollection(event)">停止采集</button>
+    <div id="collector-error" class="upload-result" role="alert"></div>
+    <p class="hint" style="margin:8px 0 0;">最新评论见下方「最近评论」。</p>
+  </div>
+
+{% elif not session_exists %}
+  <!-- 片段降级：未知场次不 500、不泄露信息 -->
+  <p class="hint" style="margin-top:8px;">场次不存在或已被删除。</p>
+
+{% else %}
+  <p style="margin:0 0 6px;">
+    合规开关:
+    {% if gate_enabled %}
+      <span class="gate-badge gate-on">已开启</span>
+    {% else %}
+      <span class="gate-badge gate-off">未开启</span>
+      <span class="hint">（设置 <code>LIVEINSIGHT_ALLOW_REAL_COLLECTION=true</code> 后可用）</span>
+    {% endif %}
+  </p>
+  <p style="margin:0 0 6px;font-size:13px;color:#606266;">
+    当前场次平台：<strong>{{ session_platform_label }}</strong>
+    &nbsp;·&nbsp; 采集器模式：
+    <span class="collector-mode-badge">{{ collector_mode_label }}</span>
+  </p>
+  {% if collector_is_demo %}
+  <p class="hint" style="margin:0 0 6px;color:#e6a23c;">
+    当前为本地演示采集器：不会访问真实直播间，产出仅用于演示/测试。
+  </p>
+  {% endif %}
+  <p class="hint" style="margin:0 0 8px;">
+    目标直播间地址：
+    {% if target_room_invalid %}
+      <span style="color:#e6a23c;">已配置但格式不合规（请重新填写或检查配置）</span>
+    {% elif target_room_url %}
+      <code>{{ target_room_url }}</code>
+    {% else %}
+      未设置
+    {% endif %}
+    &nbsp;·&nbsp; 来源：{{ target_room_source }}
+  </p>
+
+  {% if not gate_enabled %}
+  <!-- S1 合规关闭：只读展示，不渲染输入与保存/开始按钮 -->
+  <p class="hint" style="margin-top:8px;">真实采集功能未启用，请联系管理员开启。</p>
+
+  {% elif not platform_supported %}
+  <!-- S2 平台不支持：禁用开始并引导上传；地址框只保存房间标识 -->
+  <p class="hint" style="margin:8px 0 6px;color:#e6a23c;">
+    当前场次平台为「{{ session_platform_label }}」，真实采集暂不支持该平台；请使用上方「上传评论文件」导入评论。
+  </p>
+  <p class="hint" style="margin:0 0 8px;">地址输入框仍可作为房间标识保存（便于对比分组），但点击「保存地址」后只保存不启动。</p>
+  <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:#606266;max-width:560px;">
+    房间标识 / 地址（仅保存）
+    <input type="text" id="collector-room-url" name="room_url" value="{{ saved_room_url }}" maxlength="500" placeholder="房间标识或地址（仅保存，不启动采集）">
+  </label>
+  <div style="margin-top:8px;">
+    <button type="button" class="btn secondary" onclick="saveCollectorRoom(event)">保存地址</button>
+  </div>
+  <div id="collector-error" class="upload-result" role="alert"></div>
+
+  {% else %}
+  <!-- S3 合规开启且平台支持：输入/保存地址 + 开始采集 -->
+  <div class="collector-form">
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;color:#606266;max-width:560px;">
+      直播间地址 / 房间号
+      <input type="text" id="collector-room-url" name="room_url" value="{{ saved_room_url }}" maxlength="500" placeholder="B站/抖音/快手直播间地址或纯数字房间号，如 22637261 或 https://live.bilibili.com/22637261">
+    </label>
+    <p class="hint" style="margin:6px 0 4px;">
+      该地址会保存为当前场次房间标识，同时用于多场对比分组与真实采集默认地址。
+      清空输入框后点击「保存地址」可删除已保存地址。
+    </p>
+    {% if global_room_url %}
+    <p class="hint" style="margin:0 0 8px;">
+      留空时将使用全局默认地址：<code>{{ global_room_url }}</code>（来源：全局配置 LIVEINSIGHT_COLLECTOR_ROOM_URL）
+    </p>
+    {% else %}
+    <p class="hint" style="margin:0 0 8px;">未配置全局默认地址；请填写后开始采集。</p>
+    {% endif %}
+    <div class="collector-actions" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+      <button type="button" class="btn secondary" onclick="saveCollectorRoom(event)">保存地址</button>
+      {% if collector_is_demo %}
+      <button type="button" class="btn" onclick="startCollection(event)">开始演示采集</button>
+      {% else %}
+      <button type="button" class="btn" onclick="startCollection(event)">开始采集</button>
+      {% endif %}
+    </div>
+    <div id="collector-error" class="upload-result" role="alert"></div>
+  </div>
+  {% endif %}
+{% endif %}

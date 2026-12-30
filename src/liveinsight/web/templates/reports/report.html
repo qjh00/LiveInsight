@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LiveInsight 分析报告 — {{ run_id }}</title>
+<style>
+  /* 内联样式，不依赖外部 CSS 文件 */
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    max-width: 960px; margin: 0 auto; padding: 24px 20px 48px;
+    color: #303133; background: #fff; line-height: 1.7; font-size: 14px;
+  }
+  h1 { font-size: 22px; font-weight: 600; color: #1f2d3d; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 1px solid #ebeef5; }
+  h2 { font-size: 16px; font-weight: 600; color: #1f2d3d; margin: 28px 0 10px; padding-left: 10px; border-left: 3px solid #409eff; }
+  h3 { font-size: 14px; font-weight: 600; color: #606266; margin: 16px 0 8px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 13px; }
+  th, td { border: 1px solid #ebeef5; padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: #fafafa; font-weight: 600; color: #606266; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 4px; font-size: 12px; font-weight: 500; line-height: 1.7; }
+  .badge-valid { background: #f0f9eb; color: #67c23a; }
+  .badge-invalid { background: #fef0f0; color: #f56c6c; }
+  .badge-medium { background: #fdf6ec; color: #e6a23c; }
+  .badge-high { background: #ecf5ff; color: #409eff; }
+  .badge-low { background: #f4f4f5; color: #909399; }
+  .declaration { background: #fdf6ec; border-left: 3px solid #e6a23c; padding: 8px 12px; margin: 6px 0; font-size: 13px; border-radius: 0 4px 4px 0; }
+  .chunk-failed { color: #f56c6c; }
+  .chunk-succeeded { color: #67c23a; }
+  .meta { background: #fafafa; border: 1px solid #ebeef5; border-radius: 6px; padding: 16px; font-size: 13px; }
+  .meta code { background: #fff; padding: 1px 5px; border-radius: 3px; font-family: Consolas, ui-monospace, monospace; font-size: 12px; }
+  .evidence-row { margin: 6px 0; font-size: 13px; }
+  .evidence-key { font-family: Consolas, ui-monospace, monospace; color: #909399; }
+  .evidence-content { color: #606266; margin-left: 12px; }
+  .tag-fake { background: #fdf6ec; color: #e6a23c; border: 1px solid #faecd8; padding: 1px 8px; border-radius: 4px; font-size: 12px; font-weight: 400; margin-left: 8px; vertical-align: middle; }
+  .report-footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid #ebeef5; text-align: center; color: #909399; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<h1>LiveInsight 分析报告
+{% if meta.fake %}<span class="tag-fake">模拟数据</span>{% endif %}
+</h1>
+
+{# ========================================
+   1 场次与范围信息
+   ======================================== #}
+<h2>1. 场次与范围信息</h2>
+<table>
+  <tr><th>字段</th><th>值</th></tr>
+  <tr><td>场次 ID</td><td>{{ session_id }}</td></tr>
+  <tr><td>运行 ID</td><td>{{ run_id }}</td></tr>
+  <tr><td>运行类型</td><td>{{ run_type }}</td></tr>
+  <tr><td>运行状态</td><td>{{ status }}</td></tr>
+  <tr><td>快照 ID</td><td>{{ snapshot_id or "(无)" }}</td></tr>
+  <tr><td>分析时间范围</td><td>{{ from_at_str }} ~ {{ to_at_str }}</td></tr>
+  <tr><td>范围内评论总数</td><td>{{ total_in_range }}</td></tr>
+  <tr><td>实际分析评论数</td><td>{{ analyzed_count }}</td></tr>
+  {% if truncated > 0 %}
+  <tr><td>截断评论数</td><td style="color:#f56c6c">{{ truncated }}</td></tr>
+  {% endif %}
+  {% if sampling_policy != "none" %}
+  <tr><td>采样策略</td><td>{{ sampling_policy }}</td></tr>
+  {% endif %}
+</table>
+
+{# ========================================
+   2 主题 / 问答结论
+   ======================================== #}
+<h2>2. 主题 / 问答结论</h2>
+{% if conclusions %}
+  {% if theme_conclusions %}
+  <h3>主题归纳（{{ theme_count }} 条）</h3>
+  <table>
+    <tr><th>#</th><th>标题</th><th>摘要</th><th>可信度</th><th>证据状态</th><th>引用数</th></tr>
+    {% for c in theme_conclusions %}
+    <tr>
+      <td>{{ c.ordinal + 1 }}</td>
+      <td><strong>{{ c.title }}</strong></td>
+      <td>{{ c.summary or "(无摘要)" }}</td>
+      <td>
+        {% if c.salience %}
+          <span class="badge badge-{{ c.salience }}">{{ c.salience }}</span>
+        {% else %}(无){% endif %}
+      </td>
+      <td>
+        {% if c.evidence_status %}
+          <span class="badge badge-{{ c.evidence_status }}">{{ c.evidence_status }}</span>
+        {% else %}unchecked{% endif %}
+      </td>
+      <td>{{ c.citation_count }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+  {% if answer_conclusions %}
+  <h3>问答回答（{{ answer_count }} 条）</h3>
+  <table>
+    <tr><th>#</th><th>标题</th><th>摘要</th><th>可信度</th><th>证据状态</th><th>引用数</th></tr>
+    {% for c in answer_conclusions %}
+    <tr>
+      <td>{{ c.ordinal + 1 }}</td>
+      <td><strong>{{ c.title }}</strong></td>
+      <td>{{ c.summary or "(无摘要)" }}</td>
+      <td>
+        {% if c.salience %}
+          <span class="badge badge-{{ c.salience }}">{{ c.salience }}</span>
+        {% else %}(无){% endif %}
+      </td>
+      <td>
+        {% if c.evidence_status %}
+          <span class="badge badge-{{ c.evidence_status }}">{{ c.evidence_status }}</span>
+        {% else %}unchecked{% endif %}
+      </td>
+      <td>{{ c.citation_count }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+
+{% else %}
+  <p><em>本次运行未产出任何结论。</em></p>
+{% endif %}
+
+{# ========================================
+   3 证据详情
+   ======================================== #}
+<h2>3. 证据详情（共 {{ total_citations }} 条，{{ valid_citations }} 条有效）</h2>
+{% for c in conclusions %}
+  {% if c.citations %}
+  <h3>结论：{{ c.title }}（{{ c.citation_count }} 条引用）</h3>
+  {% for cit in c.citations %}
+  <div class="evidence-row">
+    <span class="badge badge-{{ cit.status }}">{{ cit.status }}</span>
+    <span class="evidence-key">{{ cit.selection_key }}</span>
+    {% if cit.comment_content %}
+      <div class="evidence-content">&ldquo;{{ cit.comment_content }}&rdquo;
+        {% if cit.comment_author %}— <em>{{ cit.comment_author }}</em>{% endif %}
+        {% if cit.comment_occurred_at_str %}（{{ cit.comment_occurred_at_str }}）{% endif %}
+      </div>
+    {% else %}
+      <div class="evidence-content" style="color:#909399">（快照中未找到原始评论）</div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% endif %}
+{% endfor %}
+{% if not conclusions or total_citations == 0 %}
+  <p><em>无证据引用。</em></p>
+{% endif %}
+
+{# ========================================
+   4 覆盖声明
+   ======================================== #}
+<h2>4. 覆盖声明</h2>
+<table>
+  <tr><th>项目</th><th>值</th></tr>
+  <tr><td>分块数</td><td>{{ coverage.chunk_count }}</td></tr>
+  <tr><td>采样</td><td>{{ "是（" ~ coverage.sampling_policy ~ "）" if coverage.sampling else "否" }}</td></tr>
+  {% if coverage.truncated > 0 %}
+  <tr><td>截断评论数</td><td style="color:#f56c6c">{{ coverage.truncated }}</td></tr>
+  {% endif %}
+  <tr><td>空档数</td><td>{{ coverage.gap_count }}</td></tr>
+  {% if coverage.gap_summary %}
+  <tr><td>空档说明</td><td>{{ coverage.gap_summary }}</td></tr>
+  {% endif %}
+  {% if coverage.source_labels %}
+  <tr><td>来源类型</td><td>{{ coverage.source_labels }}</td></tr>
+  {% endif %}
+</table>
+
+{% if coverage.declarations %}
+  <h3>覆盖声明</h3>
+  {% for decl in coverage.declarations %}
+  <div class="declaration">{{ decl }}</div>
+  {% endfor %}
+{% endif %}
+
+{% if coverage.evidence_violations > 0 or coverage.items_insufficient > 0 %}
+  <h3>证据校验统计</h3>
+  <table>
+    <tr><th>项目</th><th>值</th></tr>
+    {% if coverage.evidence_violations > 0 %}
+    <tr><td>引用违规数</td><td style="color:#f56c6c">{{ coverage.evidence_violations }}</td></tr>
+    {% endif %}
+    {% if coverage.items_insufficient > 0 %}
+    <tr><td>证据不足结论数</td><td style="color:#e6a23c">{{ coverage.items_insufficient }}</td></tr>
+    {% endif %}
+  </table>
+{% endif %}
+
+{# ========================================
+   5 运行元数据
+   ======================================== #}
+<h2>5. 运行元数据</h2>
+<div class="meta">
+  <h3 style="margin-top:0">提示词 / 模型</h3>
+  <table>
+    <tr><th>组件</th><th>prompt_id</th><th>版本</th><th>SHA-256</th></tr>
+    <tr>
+      <td>Map（主题/问答提取）</td>
+      <td><code>{{ meta.prompt_id or "(未记录)" }}</code></td>
+      <td>{{ meta.prompt_version or "(未记录)" }}</td>
+      <td><code>{{ meta.prompt_sha256[:16] ~ "..." if meta.prompt_sha256 else "(未记录)" }}</code></td>
+    </tr>
+    <tr>
+      <td>Reduce（合并）</td>
+      <td><code>{{ meta.merge_prompt_id or "(未记录)" }}</code></td>
+      <td>{{ meta.merge_prompt_version or "(未记录)" }}</td>
+      <td><code>{{ meta.merge_prompt_sha256[:16] ~ "..." if meta.merge_prompt_sha256 else "(未记录)" }}</code></td>
+    </tr>
+    <tr>
+      <td>模型</td>
+      <td colspan="3"><code>{{ meta.model_id or "(未记录)" }}</code>{% if meta.fake %} <span class="tag-fake">模拟数据</span>{% endif %}</td>
+    </tr>
+  </table>
+
+  <h3>运行统计</h3>
+  <table>
+    <tr><th>项目</th><th>值</th></tr>
+    <tr><td>分块数</td><td>{{ meta.chunk_count }}</td></tr>
+    {% if meta.duration_ms is not none %}
+    <tr><td>耗时</td><td>{{ meta.duration_ms }} ms</td></tr>
+    {% endif %}
+    {% if meta.error_kind %}
+    <tr><td>错误类型</td><td style="color:#f56c6c">{{ meta.error_kind }}</td></tr>
+    {% endif %}
+    {% if meta.error_stage %}
+    <tr><td>失败阶段</td><td>{{ meta.error_stage }}</td></tr>
+    {% endif %}
+    {% if run_chunks_summary %}
+    <tr><td>块失败数</td><td>
+      {% if run_chunks_summary.failed_count > 0 %}
+        <span style="color:#f56c6c">{{ run_chunks_summary.failed_count }}</span>
+        （块号：{{ run_chunks_summary.failed_chunk_numbers | join(", ") }}）
+      {% else %}
+        0
+      {% endif %}
+    </td></tr>
+    {% endif %}
+    <tr><td>报告模板版本</td><td>{{ meta.templates_version }}</td></tr>
+  </table>
+</div>
+
+<div class="report-footer">
+  生成于 {{ generated_at_iso }} · LiveInsight 报告模板 {{ meta.templates_version }}
+  · 可追溯 run_id={{ run_id }} · snapshot_id={{ snapshot_id }}
+</div>
+
+</body>
+</html>

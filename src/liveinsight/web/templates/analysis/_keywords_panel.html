@@ -1,0 +1,199 @@
+{# T4: 关键词与轻量趋势面板（嵌入 analysis/index.html） #}
+<style>
+  .kw-panel { padding-top: 4px; }
+  .kw-panel h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #1f2d3d; }
+  .kw-tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid #ebeef5; }
+  .kw-tab {
+    padding: 6px 16px; border: none; background: transparent; cursor: pointer;
+    font-family: inherit; font-size: 14px; color: #606266;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+  }
+  .kw-tab:hover { color: #409eff; }
+  .kw-tab.active { color: #409eff; border-bottom-color: #409eff; font-weight: 600; }
+  .kw-tab-content { display: none; }
+  .kw-tab-content.active { display: block; }
+  .kw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+  .kw-item {
+    background: #fafafa; border: 1px solid #ebeef5; border-radius: 4px;
+    padding: 8px 12px; cursor: pointer; transition: background 0.15s, border-color 0.15s;
+  }
+  .kw-item:hover { background: #ecf5ff; border-color: #d9ecff; }
+  .kw-item.active { background: #ecf5ff; border-color: #409eff; }
+  .kw-item .kw-word { font-weight: 600; color: #303133; }
+  .kw-item .kw-count { font-size: 12px; color: #909399; margin-left: 6px; }
+  .kw-item .kw-cov { font-size: 12px; color: #c0c4cc; }
+  .kw-trend-controls { display: flex; gap: 8px; align-items: center; margin: 12px 0; flex-wrap: wrap; font-size: 13px; color: #606266; }
+  .kw-trend-controls button { padding: 5px 12px; border-radius: 4px; border: 1px solid #409eff; background: #409eff; color: #fff; font-family: inherit; font-size: 13px; cursor: pointer; }
+  .kw-trend-controls button:disabled { background: #a0cfff; border-color: #a0cfff; cursor: not-allowed; }
+  .kw-trend-list { margin: 12px 0; }
+  .kw-bucket {
+    border-left: 3px solid #409eff; padding: 6px 12px; margin: 6px 0;
+    background: #fafafa; border-radius: 0 4px 4px 0; font-size: 13px;
+  }
+  .kw-bucket .kw-bucket-time { color: #909399; font-size: 12px; }
+  .kw-bucket .kw-bucket-kws { margin-top: 4px; }
+  .kw-bucket .kw-bar { display: inline-block; height: 8px; background: #409eff; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  .kw-empty { color: #909399; font-size: 13px; padding: 12px 0; margin: 0; }
+  .kw-loading { color: #409eff; font-size: 13px; padding: 12px 0; }
+  .kw-related { font-size: 12px; color: #909399; margin-top: 4px; }
+  .kw-related span { background: #f4f4f5; color: #606266; padding: 1px 6px; border-radius: 4px; margin-right: 4px; }
+  .kw-keyword-tag { display: inline-block; background: #409eff; color: #fff; padding: 1px 8px; border-radius: 4px; font-size: 12px; margin-right: 4px; cursor: pointer; }
+  .kw-selected { margin: 4px 0; font-size: 13px; }
+</style>
+
+<div id="kw-panel" class="card kw-panel">
+  <h3>关键词与轻量趋势</h3>
+
+  {# 标签切换 #}
+  <div class="kw-tabs">
+    <button class="kw-tab active" onclick="kwSwitchTab('keywords', this)">关键词</button>
+    <button class="kw-tab" onclick="kwSwitchTab('trends', this)">趋势</button>
+  </div>
+
+  {# 关键词面板 #}
+  <div id="kw-tab-keywords" class="kw-tab-content active">
+    <div id="kw-keywords-body" class="kw-loading">加载中...</div>
+  </div>
+
+  {# 趋势面板 #}
+  <div id="kw-tab-trends" class="kw-tab-content">
+    <div class="kw-trend-controls">
+      <span>选中关键词：</span>
+      <div id="kw-selected-tags">
+        <span class="kw-empty" id="kw-note">点击上方关键词卡片选择（最多 5 个）</span>
+      </div>
+      <button onclick="kwFetchTrends()" id="kw-trend-btn" disabled>查看趋势</button>
+    </div>
+    <div id="kw-trends-body">
+      <p class="kw-empty">请先选择关键词，然后点击"查看趋势"</p>
+    </div>
+  </div>
+</div>
+
+<script>
+{# 全局 session_id（从页面 meta 取，避免重复写在多个脚本里） #}
+window.__kwSessionId = "{{ session_id }}";
+window.__kwSelectedKeywords = [];
+
+function kwSwitchTab(tab, btn) {
+  document.querySelectorAll('.kw-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.kw-tab-content').forEach(c => c.classList.remove('active'));
+  if (btn) { btn.classList.add('active'); }
+  document.getElementById('kw-tab-' + tab).classList.add('active');
+  if (tab === 'keywords' && document.getElementById('kw-keywords-body').innerHTML.includes('加载中')) {
+    kwFetchKeywords();
+  }
+}
+
+async function kwFetchKeywords() {
+  const body = document.getElementById('kw-keywords-body');
+  body.innerHTML = '<div class="kw-loading">加载中...</div>';
+  try {
+    const resp = await fetch('/api/v1/keywords/' + window.__kwSessionId + '?top_n=20');
+    if (!resp.ok) {
+      if (resp.status === 404) { body.innerHTML = '<p class="kw-empty">场次不存在</p>'; return; }
+      body.innerHTML = '<p class="kw-empty">加载失败（' + resp.status + '）</p>'; return;
+    }
+    const data = await resp.json();
+    if (data.total_comments === 0 || data.keywords.length === 0) {
+      body.innerHTML = '<p class="kw-empty">暂无足够评论生成关键词</p>'; return;
+    }
+    // 渲染
+    let html = '<div class="kw-grid">';
+    data.keywords.forEach(k => {
+      const active = window.__kwSelectedKeywords.includes(k.word) ? ' active' : '';
+      const related = k.related.length > 0
+        ? '<div class="kw-related">' + k.related.map(r => '<span>' + r + '</span>').join('') + '</div>'
+        : '';
+      html += '<div class="kw-item' + active + '" onclick="kwToggleKeyword(\'' + k.word.replace(/'/g, "\\'") + '\')">'
+            + '<div><span class="kw-word">' + k.word + '</span>'
+            + '<span class="kw-count">' + k.count + ' 次</span>'
+            + '<span class="kw-cov">覆盖 ' + (k.coverage * 100).toFixed(1) + '%</span></div>'
+            + related + '</div>';
+    });
+    html += '</div>';
+    body.innerHTML = html;
+  } catch (e) {
+    body.innerHTML = '<p class="kw-empty">加载出错：' + e.message + '</p>';
+  }
+}
+
+function kwToggleKeyword(word) {
+  const idx = window.__kwSelectedKeywords.indexOf(word);
+  if (idx >= 0) {
+    window.__kwSelectedKeywords.splice(idx, 1);
+  } else {
+    if (window.__kwSelectedKeywords.length >= 5) {
+      alert('最多选 5 个关键词');
+      return;
+    }
+    window.__kwSelectedKeywords.push(word);
+  }
+  // 刷新选中标签
+  const tagsDiv = document.getElementById('kw-selected-tags');
+  if (window.__kwSelectedKeywords.length === 0) {
+    tagsDiv.innerHTML = '<span class="kw-empty">点击上方关键词卡片选择（最多 5 个）</span>';
+    document.getElementById('kw-trend-btn').disabled = true;
+  } else {
+    tagsDiv.innerHTML = window.__kwSelectedKeywords.map(k =>
+      '<span class="kw-keyword-tag" title="点击取消选择" onclick="kwToggleKeyword(\'' + k.replace(/'/g, "\\'") + '\')">' + k + '</span>'
+    ).join('');
+    document.getElementById('kw-trend-btn').disabled = false;
+  }
+  // 刷新卡片 active 状态
+  document.querySelectorAll('#kw-keywords-body .kw-item').forEach(el => {
+    const w = el.querySelector('.kw-word').textContent;
+    el.classList.toggle('active', window.__kwSelectedKeywords.includes(w));
+  });
+}
+
+async function kwFetchTrends() {
+  const body = document.getElementById('kw-trends-body');
+  body.innerHTML = '<div class="kw-loading">加载中...</div>';
+  const kws = window.__kwSelectedKeywords.join(',');
+  try {
+    const resp = await fetch('/api/v1/trends/' + window.__kwSessionId + '?keywords=' + encodeURIComponent(kws));
+    if (!resp.ok) {
+      body.innerHTML = '<p class="kw-empty">加载失败（' + resp.status + '）</p>'; return;
+    }
+    const data = await resp.json();
+    if (data.buckets.length === 0) {
+      body.innerHTML = '<p class="kw-empty">暂无趋势数据</p>'; return;
+    }
+    // 找最大值用于归一化
+    let maxCount = 0;
+    data.buckets.forEach(b => {
+      Object.values(b.keyword_counts).forEach(v => { if (v > maxCount) maxCount = v; });
+    });
+    const maxBarWidth = 200;
+    // 渲染
+    let html = '<p class="kw-empty" style="font-size:12px;">分桶粒度: '
+             + (data.bucket_size_seconds / 60).toFixed(0) + ' 分钟 · 共 '
+             + data.total_buckets + ' 桶</p><div class="kw-trend-list">';
+    data.buckets.forEach(b => {
+      const time = new Date(b.bucket_start * 1000).toISOString().replace('T', ' ').substring(0, 19);
+      html += '<div class="kw-bucket">'
+            + '<div class="kw-bucket-time">' + time + ' · ' + b.total_comments + ' 条评论</div>'
+            + '<div class="kw-bucket-kws">';
+      Object.entries(b.keyword_counts).forEach(([kw, cnt]) => {
+        const bar = maxCount > 0 ? (cnt / maxCount) * maxBarWidth : 0;
+        html += '<span style="display:inline-block;margin-right:1em;">'
+              + '<span class="kw-bar" style="width:' + bar + 'px;"></span>'
+              + kw + ': <strong>' + cnt + '</strong></span>';
+      });
+      html += '</div></div>';
+    });
+    html += '</div>';
+    body.innerHTML = html;
+  } catch (e) {
+    body.innerHTML = '<p class="kw-empty">加载出错：' + e.message + '</p>';
+  }
+}
+
+// 页面加载后自动触发关键词加载（如果在可见标签）
+document.addEventListener('DOMContentLoaded', () => {
+  if (document.getElementById('kw-tab-keywords').classList.contains('active')) {
+    kwFetchKeywords();
+  }
+});
+</script>

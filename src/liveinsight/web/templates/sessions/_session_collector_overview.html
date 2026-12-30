@@ -1,0 +1,22 @@
+{# DEV-45：当前场次采集概览（HTMX 每 2s 刷新；仅展示该场次直播间，不再跨场次）。 #}
+{% if not overview_session_exists %}
+<div class="pool-empty">{{ overview_missing_text or '场次不存在或已被删除。' }}</div>
+{% elif overview_active %}
+<div class="pool-bar active">
+  <span class="pool-title">采集中概览</span>
+  <span class="chip info">当前场次实时状态</span>
+  <span>直播间：<strong>{{ overview_active.target_label }}</strong></span>
+  <span>平台：{{ overview_active.platform_label }}</span>
+  <span>状态：<span class="status-badge status-{{ overview_active.collector_status }}">{{ overview_active.collector_status }}</span></span>
+  <span>评论产出：{{ overview_active.total_comments }}</span>
+  <span>空档：{{ overview_active.total_gaps }}</span>
+  <span class="pool-time">刷新于 {{ overview_now_fmt }}</span>
+</div>
+{% else %}
+<div class="pool-bar">
+  <span class="pool-title">采集中概览</span>
+  <span class="chip info">当前场次实时状态</span>
+  <span class="hint">该场次当前没有正在采集的直播间；在上方「真实采集」开启采集后这里会实时刷新。</span>
+  <span class="pool-time">刷新于 {{ overview_now_fmt }}</span>
+</div>
+{% endif %}

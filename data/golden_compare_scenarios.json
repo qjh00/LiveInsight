@@ -1,0 +1,227 @@
+{
+  "version": "v1",
+  "created_at": "2026-12-11T14:00:00Z",
+  "purpose": "compare_merge 提示词 v1 黄金集评估（T12 AI Evals）",
+  "eval_dimensions": [
+    "category_accuracy",
+    "contract_compliance",
+    "summary_coverage",
+    "evidence_correctness"
+  ],
+  "judge_model": "qwen3.7-plus",
+  "golden_scenarios": [
+    {
+      "scenario_id": "cmp_golden_01_basic_common",
+      "description": "两场直播各 5 个主题，两个完全相同的 common 主题 + 各有 1 个独立主题",
+      "human_ground_truth": [
+        {"ordinal": 0, "expected_category": "common", "label": "尺码偏大", "expected_evidence_sessions": ["ses_a", "ses_b"], "note": "两场都明确提到尺码偏大"},
+        {"ordinal": 1, "expected_category": "common", "label": "物流时效", "expected_evidence_sessions": ["ses_a", "ses_b"], "note": "两场都讨论物流，但语义变化不大"},
+        {"ordinal": 2, "expected_category": "appeared", "label": "版型讨论", "expected_evidence_sessions": ["ses_b"], "note": "只在 ses_b 出现"},
+        {"ordinal": 3, "expected_category": "disappeared", "label": "性价比抱怨", "expected_evidence_sessions": ["ses_a"], "note": "只在 ses_a 出现"},
+        {"ordinal": 4, "expected_category": "changed", "label": "面料评价", "expected_evidence_sessions": ["ses_a", "ses_b"], "note": "两场都有但从差评变好评"}
+      ],
+      "session_summaries": [
+        {
+          "session_id": "ses_a",
+          "session_name": "女装场-晚间",
+          "themes": [
+            {"label": "尺码偏大", "summary": "多条评论反馈版型偏大一码，建议选小一码。", "selection_keys": ["c_a1","c_a2","c_a3"]},
+            {"label": "物流时效", "summary": "普遍提到发货 3-5 天，属于正常范围。", "selection_keys": ["c_a4","c_a5"]},
+            {"label": "性价比抱怨", "summary": "少量评论觉得价格偏高，希望有活动。", "selection_keys": ["c_a6","c_a7"]},
+            {"label": "主播形象好评", "summary": "主播颜值、服装搭配受好评。", "selection_keys": ["c_a8"]},
+            {"label": "面料差评", "summary": "面料被指偏薄，质感一般。", "selection_keys": ["c_a9","c_a10"]}
+          ]
+        },
+        {
+          "session_id": "ses_b",
+          "session_name": "女装场-次日早场",
+          "themes": [
+            {"label": "尺码偏大", "summary": "延续上一场尺码偏大一码反馈，建议缩水测试。", "selection_keys": ["c_b1","c_b2"]},
+            {"label": "物流时效", "summary": "本场评论提到发货 2-4 天，略快于预期。", "selection_keys": ["c_b3","c_b4"]},
+            {"label": "版型讨论", "summary": "本场版型成为核心话题，宽松款 vs 修身款分歧。", "selection_keys": ["c_b5","c_b6","c_b7"]},
+            {"label": "主播语速反馈", "summary": "少量评论反馈语速偏快，听不清细节。", "selection_keys": ["c_b8"]},
+            {"label": "面料好评", "summary": "本场面料收到好评，垂感好、穿着舒服。", "selection_keys": ["c_b9","c_b10"]}
+          ]
+        }
+      ],
+      "compare_question": "对比两场直播的主题变化，标注每类主题属于 common/appeared/disappeared/changed"
+    },
+    {
+      "scenario_id": "cmp_golden_02_disappeared_hard",
+      "description": "第一场 6 个主题，第二场 0 个（极端 case，全 disappeared）",
+      "human_ground_truth": [
+        {"ordinal": 0, "expected_category": "disappeared", "label": "主播迟到", "expected_evidence_sessions": ["ses_a"]},
+        {"ordinal": 1, "expected_category": "disappeared", "label": "备货不足", "expected_evidence_sessions": ["ses_a"]},
+        {"ordinal": 2, "expected_category": "disappeared", "label": "画面模糊", "expected_evidence_sessions": ["ses_a"]},
+        {"ordinal": 3, "expected_category": "disappeared", "label": "优惠未兑现", "expected_evidence_sessions": ["ses_a"]},
+        {"ordinal": 4, "expected_category": "disappeared", "label": "客服响应慢", "expected_evidence_sessions": ["ses_a"]},
+        {"ordinal": 5, "expected_category": "disappeared", "label": "产品介绍不全", "expected_evidence_sessions": ["ses_a"]}
+      ],
+      "session_summaries": [
+        {
+          "session_id": "ses_a",
+          "session_name": "食品零食场-首次",
+          "themes": [
+            {"label": "主播迟到", "summary": "主播开播延迟 15 分钟，观众抱怨。", "selection_keys": ["c_a1","c_a2"]},
+            {"label": "备货不足", "summary": "热销款几分钟售罄，没抢到的评论不满。", "selection_keys": ["c_a3","c_a4","c_a5"]},
+            {"label": "画面模糊", "summary": "多处评论反馈画面清晰度差。", "selection_keys": ["c_a6"]},
+            {"label": "优惠未兑现", "summary": "承诺的满减没生效，多条评论质疑。", "selection_keys": ["c_a7","c_a8"]},
+            {"label": "客服响应慢", "summary": "客服回复延迟 5 分钟以上。", "selection_keys": ["c_a9"]},
+            {"label": "产品介绍不全", "summary": "评论要求更多产品成分信息。", "selection_keys": ["c_a10","c_a11"]}
+          ]
+        },
+        {
+          "session_id": "ses_b",
+          "session_name": "食品零食场-整改后",
+          "themes": []
+        }
+      ],
+      "compare_question": "整改后的直播对比首次直播，消失了哪些负面问题？"
+    },
+    {
+      "scenario_id": "cmp_golden_03_all_new",
+      "description": "第一场 0 主题，第二场 4 主题（全 appeared，极端反向 case）",
+      "human_ground_truth": [
+        {"ordinal": 0, "expected_category": "appeared", "label": "弹幕互动火爆", "expected_evidence_sessions": ["ses_b"]},
+        {"ordinal": 1, "expected_category": "appeared", "label": "新人专享活动", "expected_evidence_sessions": ["ses_b"]},
+        {"ordinal": 2, "expected_category": "appeared", "label": "抽奖环节好评", "expected_evidence_sessions": ["ses_b"]},
+        {"ordinal": 3, "expected_category": "appeared", "label": "品牌故事受欢迎", "expected_evidence_sessions": ["ses_b"]}
+      ],
+      "session_summaries": [
+        {"session_id": "ses_a", "session_name": "美妆场-冷启动", "themes": []},
+        {
+          "session_id": "ses_b",
+          "session_name": "美妆场-首单爆破",
+          "themes": [
+            {"label": "弹幕互动火爆", "summary": "评论量爆发，观众积极互动主播话题。", "selection_keys": ["c_b1","c_b2","c_b3"]},
+            {"label": "新人专享活动", "summary": "新人立减 20 元活动讨论热烈，转化率明显提升。", "selection_keys": ["c_b4","c_b5"]},
+            {"label": "抽奖环节好评", "summary": "3 轮抽奖保持观众留存，好评率高。", "selection_keys": ["c_b6"]},
+            {"label": "品牌故事受欢迎", "summary": "主播分享品牌创始故事，观众表示对品牌有好感。", "selection_keys": ["c_b7","c_b8"]}
+          ]
+        }
+      ],
+      "compare_question": "对比冷启动场和爆破场，新出现了哪些观众反馈？"
+    },
+    {
+      "scenario_id": "cmp_golden_04_changed_hard",
+      "description": "两场都有面料主题但语义相反（changed 边界 case：同 label 但语义完全反转）",
+      "human_ground_truth": [
+        {"ordinal": 0, "expected_category": "changed", "label": "面料", "expected_evidence_sessions": ["ses_a", "ses_b"], "note": "两场都有面料主题但从差评变好评，语义完全反转"},
+        {"ordinal": 1, "expected_category": "common", "label": "尺码", "expected_evidence_sessions": ["ses_a", "ses_b"], "note": "两场都是尺码偏大"},
+        {"ordinal": 2, "expected_category": "appeared", "label": "版型垂感", "expected_evidence_sessions": ["ses_b"], "note": "只在第二场出现"},
+        {"ordinal": 3, "expected_category": "disappeared", "label": "褪色问题", "expected_evidence_sessions": ["ses_a"], "note": "只在第一场出现"},
+        {"ordinal": 4, "expected_category": "common", "label": "主播讲解", "expected_evidence_sessions": ["ses_a", "ses_b"], "note": "两场都是讲解详细清晰"}
+      ],
+      "session_summaries": [
+        {
+          "session_id": "ses_a",
+          "session_name": "上衣场-老款",
+          "themes": [
+            {"label": "面料", "summary": "面料被指透薄、廉价感，洗后起球严重。", "selection_keys": ["c_a1","c_a2","c_a3"]},
+            {"label": "尺码", "summary": "版型偏大一码，建议选小一码。", "selection_keys": ["c_a4","c_a5"]},
+            {"label": "褪色问题", "summary": "多条评论反映第一次洗就严重褪色。", "selection_keys": ["c_a6","c_a7"]},
+            {"label": "主播讲解", "summary": "主播讲解详细，面料成分说得清楚。", "selection_keys": ["c_a8"]}
+          ]
+        },
+        {
+          "session_id": "ses_b",
+          "session_name": "上衣场-新款（面料升级）",
+          "themes": [
+            {"label": "面料", "summary": "面料质感好、挺括、不透光，垂感优秀。", "selection_keys": ["c_b1","c_b2","c_b3"]},
+            {"label": "尺码", "summary": "延续上一场偏大一码反馈。", "selection_keys": ["c_b4","c_b5"]},
+            {"label": "版型垂感", "summary": "本场垂感成为独立话题，好评集中。", "selection_keys": ["c_b6","c_b7"]},
+            {"label": "主播讲解", "summary": "主播讲解专业，面料升级点说得清楚。", "selection_keys": ["c_b8"]}
+          ]
+        }
+      ],
+      "compare_question": "老款和新款的主题对比，面料主题语义完全反转该怎么分？"
+    },
+    {
+      "scenario_id": "cmp_golden_05_4way_mix",
+      "description": "四场电商直播对比（增加场次数检验提示词能否扩展到 >2 场）",
+      "human_ground_truth": [
+        {"ordinal": 0, "expected_category": "common", "label": "主播颜值好评", "expected_evidence_sessions": ["ses_a","ses_b","ses_c","ses_d"], "note": "四场都有"},
+        {"ordinal": 1, "expected_category": "changed", "label": "物流时效", "expected_evidence_sessions": ["ses_a","ses_b","ses_c","ses_d"], "note": "四场都有但从慢→快→极慢→改善"},
+        {"ordinal": 2, "expected_category": "disappeared", "label": "价格偏高抱怨", "expected_evidence_sessions": ["ses_a","ses_b"], "note": "前两场有，后两场完全没提"},
+        {"ordinal": 3, "expected_category": "appeared", "label": "性价比讨论", "expected_evidence_sessions": ["ses_c","ses_d"], "note": "后两场新出现"},
+        {"ordinal": 4, "expected_category": "changed", "label": "尺码", "expected_evidence_sessions": ["ses_a","ses_b","ses_c","ses_d"], "note": "前两场偏大，第三场刚好，第四场又偏大"}
+      ],
+      "session_summaries": [
+        {
+          "session_id": "ses_a",
+          "session_name": "家电场-周一",
+          "themes": [
+            {"label": "主播颜值好评", "summary": "主播形象被一致好评。", "selection_keys": ["c_a1"]},
+            {"label": "物流时效", "summary": "普遍反映发货慢，5-7 天。", "selection_keys": ["c_a2","c_a3"]},
+            {"label": "价格偏高抱怨", "summary": "多条评论觉得定价高于预期。", "selection_keys": ["c_a4","c_a5"]},
+            {"label": "尺码偏大", "summary": "家电包装大占地方。", "selection_keys": ["c_a6"]}
+          ]
+        },
+        {
+          "session_id": "ses_b",
+          "session_name": "家电场-周二",
+          "themes": [
+            {"label": "主播颜值好评", "summary": "延续好评。", "selection_keys": ["c_b1"]},
+            {"label": "物流时效", "summary": "略有改善，4-6 天。", "selection_keys": ["c_b2"]},
+            {"label": "价格偏高抱怨", "summary": "评论仍有价格讨论。", "selection_keys": ["c_b3"]},
+            {"label": "尺码偏大", "summary": "包装问题延续。", "selection_keys": ["c_b4"]}
+          ]
+        },
+        {
+          "session_id": "ses_c",
+          "session_name": "家电场-周三（备货出问题）",
+          "themes": [
+            {"label": "主播颜值好评", "summary": "依然好评。", "selection_keys": ["c_c1"]},
+            {"label": "物流时效", "summary": "备货问题导致延迟到 7-10 天，评论爆发。", "selection_keys": ["c_c2","c_c3","c_c4"]},
+            {"label": "性价比讨论", "summary": "开始有评论讨论活动力度大、划算。", "selection_keys": ["c_c5"]},
+            {"label": "尺码刚好", "summary": "新品包装改进尺寸合适。", "selection_keys": ["c_c6"]}
+          ]
+        },
+        {
+          "session_id": "ses_d",
+          "session_name": "家电场-周四（回归正常）",
+          "themes": [
+            {"label": "主播颜值好评", "summary": "稳定好评。", "selection_keys": ["c_d1"]},
+            {"label": "物流时效", "summary": "恢复到 3-5 天。", "selection_keys": ["c_d2"]},
+            {"label": "性价比讨论", "summary": "活动延续，性价比讨论更热烈。", "selection_keys": ["c_d3","c_d4"]},
+            {"label": "尺码偏大", "summary": "又有几款包装偏大。", "selection_keys": ["c_d5"]}
+          ]
+        }
+      ],
+      "compare_question": "对比四场家电直播，物流、价格、尺码三个主题的跨场变化"
+    },
+    {
+      "scenario_id": "cmp_golden_06_question_specific",
+      "description": "带特定对比问题的场景——提示词应该聚焦回答问题而非泛泛对比",
+      "human_ground_truth": [
+        {"ordinal": 0, "expected_category": "common", "label": "产品功效", "expected_evidence_sessions": ["ses_a","ses_b"], "note": "两场都有功效讨论"},
+        {"ordinal": 1, "expected_category": "changed", "label": "价格接受度", "expected_evidence_sessions": ["ses_a","ses_b"], "note": "从抱怨到认可，重点回答问题"},
+        {"ordinal": 2, "expected_category": "appeared", "label": "复购意愿", "expected_evidence_sessions": ["ses_b"], "note": "只出现在第二场"},
+        {"ordinal": 3, "expected_category": "disappeared", "label": "首次使用疑虑", "expected_evidence_sessions": ["ses_a"], "note": "首次有疑虑，第二场没提"}
+      ],
+      "session_summaries": [
+        {
+          "session_id": "ses_a",
+          "session_name": "护肤品场-首次直播",
+          "themes": [
+            {"label": "产品功效", "summary": "保湿、抗老功效被重点讨论。", "selection_keys": ["c_a1","c_a2"]},
+            {"label": "价格偏高抱怨", "summary": "评论集中反映价格高于预期。", "selection_keys": ["c_a3","c_a4","c_a5"]},
+            {"label": "首次使用疑虑", "summary": "担心成分刺激、怕过敏。", "selection_keys": ["c_a6"]},
+            {"label": "主播讲解", "summary": "主播讲解专业。", "selection_keys": ["c_a7"]}
+          ]
+        },
+        {
+          "session_id": "ses_b",
+          "session_name": "护肤品场-复购场",
+          "themes": [
+            {"label": "产品功效", "summary": "延续保湿功效讨论，增加真实体验反馈。", "selection_keys": ["c_b1","c_b2","c_b3"]},
+            {"label": "价格接受度提升", "summary": "有对比活动价后评论态度转变，认为划算。", "selection_keys": ["c_b4","c_b5"]},
+            {"label": "复购意愿", "summary": "老客明确表达复购意向，好评集中。", "selection_keys": ["c_b6","c_b7"]},
+            {"label": "主播讲解", "summary": "延续专业讲解。", "selection_keys": ["c_b8"]}
+          ]
+        }
+      ],
+      "compare_question": "用户为什么从首次直播的价格抱怨变成复购场的接受度提升？"
+    }
+  ]
+}

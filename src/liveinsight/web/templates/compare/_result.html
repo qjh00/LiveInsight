@@ -1,0 +1,84 @@
+{# DEV-32 T9：对比结果片段（四类结论 + 证据 + 覆盖率）。被 /compare/{id}/result htmx 端点渲染。 #}
+{% set run = data.compare_run %}
+{% set conclusions = data.conclusions %}
+{% set inputs = data.inputs %}
+{% set coverage = data.coverage %}
+
+{% if run.summary %}
+<div class="compare-summary">{{ run.summary }}</div>
+{% endif %}
+
+{% if conclusions %}
+<p class="cat-legend">
+  结论类型：
+  <span class="chip common">共同主题 common</span>
+  <span class="chip appeared">新出现 appeared</span>
+  <span class="chip disappeared">消失 disappeared</span>
+  <span class="chip changed">已变化 changed</span>
+</p>
+
+{% for c in conclusions %}
+{% set cls = c.category if c.category in ('common','appeared','disappeared','changed') else 'appeared' %}
+<div class="compare-item {{ cls }}">
+  <strong><span class="chip info">{{ c.category }}</span> {{ c.label }}</strong>
+  <div class="item-summary">{{ c.summary }}</div>
+  {% if c.citations %}
+  <ul class="cite-list">
+    {% for cit in c.citations %}
+      {% if cit.status == 'valid' %}
+        {% set ev = evidence_by_session.get(cit.source_session_id, {}).get(cit.selection_key) %}
+        <li class="cite-valid">
+          <span class="cite-source">{{ session_names.get(cit.source_session_id, cit.source_session_id) }}</span>：<code>{{ cit.selection_key }}</code>
+          {% if ev %}
+            <span class="cite-author">{{ ev.author_name_masked }}</span>
+            <span class="cite-time">{{ ev.occurred_at_human }}</span>
+            <span class="cite-content">{{ ev.content }}</span>
+          {% else %}
+            <span class="cite-unavailable">原文暂不可用</span>
+          {% endif %}
+        </li>
+      {% else %}
+        <li class="cite-invalid">
+          <span class="cite-source cite-invalid">{{ cit.source_session_id }}/{{ cit.selection_key }}（{{ cit.status }}{% if cit.reason %}: {{ cit.reason }}{% endif %}）</span>
+        </li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if c.evidence_status and c.evidence_status != 'sufficient' %}
+    <div class="chip warn" style="margin-top:8px;">证据状态: {{ c.evidence_status }}</div>
+  {% endif %}
+</div>
+{% endfor %}
+{% else %}
+<div class="empty-hint">暂无对比结论。</div>
+{% endif %}
+
+{# ===== 覆盖率 ===== #}
+{% if inputs %}
+<div class="coverage">
+  <strong>各场覆盖率</strong>
+  <ul>
+    {% for inp in inputs %}
+      <li>
+        {{ inp.session_name }} ({{ inp.session_id }})
+        — {{ coverage.get(inp.session_id, 0) }} 条快照评论
+        {% if coverage.get(inp.session_id, 0) %}
+          <span class="chip ok">已覆盖</span>
+        {% else %}
+          <span class="chip warn">无快照</span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{# ===== 导出按钮（DEV-32 补充：HTML + Markdown） ===== #}
+{% set rid = data.compare_run.get('compare_run_id', '') %}
+<div class="export-bar">
+  <strong>导出报告</strong>
+  <a class="btn sm" href="/compare/{{ rid }}/download?format=html">导出 HTML</a>
+  <a class="btn sm secondary" href="/compare/{{ rid }}/download?format=markdown">导出 Markdown</a>
+  <small class="hint">（幂等：已有文件直接返回，不重复生成）</small>
+</div>

@@ -1,0 +1,6 @@
+{# DEV-41 R-41-04：场次与数据二级页签（仅在 / 与 /data 渲染）。
+   参数：active_tab（manage / data）、current_session_id（可空）。 #}
+<nav class="sub-tabs" aria-label="场次与数据页签">
+  <a class="nav-tab{% if active_tab == 'manage' %} active{% endif %}" href="/{% if current_session_id %}?session_id={{ current_session_id|urlencode }}{% endif %}">场次管理</a>
+  <a class="nav-tab{% if active_tab == 'data' %} active{% endif %}" href="/data{% if current_session_id %}?session_id={{ current_session_id|urlencode }}{% endif %}">数据与评论</a>
+</nav>

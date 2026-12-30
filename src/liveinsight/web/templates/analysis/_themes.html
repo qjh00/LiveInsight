@@ -1,0 +1,41 @@
+{# 主题卡片列表 #}
+{% if themes %}
+<h2>主题卡片</h2>
+{% for t in themes %}
+  <div class="card theme-card{% if t.evidence_status == 'insufficient' %} insufficient{% endif %}">
+    <h3>
+      #{{ loop.index }} {{ t.title }}
+      {% if t.salience %}<span class="salience">显著度: {{ t.salience }}</span>{% endif %}
+    </h3>
+    <div class="summary">{{ t.summary }}</div>
+    <div class="stats">
+      <span class="ev-status-{{ t.evidence_status }}">
+        {% if t.evidence_status == 'valid' %}证据充分{% else %}证据不足{% endif %}
+      </span>
+      &nbsp;·&nbsp; 合法证据: {{ t.valid_keys|length }} 条
+      {% if t.invalid_keys_removed %}&nbsp;·&nbsp; 已移除非法: {{ t.invalid_keys_removed|length }} 条{% endif %}
+    </div>
+    {% if t.evidence %}
+    <div class="theme-evidence">
+      <div class="theme-evidence-title">证据原文</div>
+      <ul class="theme-evidence-list">
+        {% for ev in t.evidence %}
+        <li class="theme-evidence-item">
+          <code>{{ ev.selection_key }}</code>
+          {% if ev.available %}
+            <span class="evidence-author">{{ ev.author_name_masked }}</span>
+            <span class="evidence-time">{{ ev.occurred_at_human }}</span>
+            <span class="evidence-content">{{ ev.content }}</span>
+          {% else %}
+            <span class="evidence-unavailable">{{ ev.unavailable_label }}</span>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+{% endfor %}
+{% else %}
+<div class="empty-state">暂无主题数据。</div>
+{% endif %}

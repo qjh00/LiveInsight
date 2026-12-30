@@ -1,0 +1,192 @@
+{
+  "_meta": {
+    "description": "DEV-43：缺 chunk 3（5 块）——块 1、2、4、5 成功，块 3 缺失触发部分失败",
+    "schema_version": "v1",
+    "model_id": "fake",
+    "updated_at": "2026-12-05"
+  },
+  "theme_map": {
+    "2": {
+      "chunk_id": "b2",
+      "themes": [
+        {
+          "theme_id": "t1",
+          "label": "面料与材质",
+          "summary": "用户关心面料成分、是否起球、是否透气等问题。",
+          "evidence_keys": [
+            "c000020",
+            "c000022",
+            "c000025"
+          ],
+          "salience": "high"
+        },
+        {
+          "theme_id": "t2",
+          "label": "颜色与搭配",
+          "summary": "评论询问某个颜色是否显黑、如何搭配。",
+          "evidence_keys": [
+            "c000021",
+            "c000024"
+          ],
+          "salience": "medium"
+        }
+      ]
+    },
+    "4": {
+      "chunk_id": "b4",
+      "themes": [
+        {
+          "theme_id": "t1",
+          "label": "主播推荐",
+          "summary": "用户好奇主播手上拿的是哪一款、主播自己穿的尺码。",
+          "evidence_keys": [
+            "c000045",
+            "c000046",
+            "c000048"
+          ],
+          "salience": "high"
+        },
+        {
+          "theme_id": "t2",
+          "label": "库存与预售",
+          "summary": "询问某款是否有货、预售要等多久。",
+          "evidence_keys": [
+            "c000047"
+          ],
+          "salience": "medium"
+        },
+        {
+          "theme_id": "t3",
+          "label": "退换政策",
+          "summary": "问是否支持七天无理由、运费谁出。",
+          "evidence_keys": [
+            "c000050",
+            "c000052"
+          ],
+          "salience": "low"
+        }
+      ]
+    },
+    "5": {
+      "chunk_id": "b5",
+      "themes": [
+        {
+          "theme_id": "t1",
+          "label": "团购与凑单",
+          "summary": "评论中有人问能不能和朋友一起拼单、凑满减。",
+          "evidence_keys": [
+            "c000060",
+            "c000062"
+          ],
+          "salience": "low"
+        },
+        {
+          "theme_id": "t2",
+          "label": "其他零碎问题",
+          "summary": "零散的产品细节询问：扣子类型、洗水方式等。",
+          "evidence_keys": [
+            "c000064",
+            "c000065",
+            "c000068"
+          ],
+          "salience": "low"
+        }
+      ]
+    },
+    "1": {
+      "chunk_id": "b1",
+      "themes": [
+        {
+          "theme_id": "t1",
+          "label": "尺码与适配",
+          "summary": "用户集中询问身高体重对应的尺码，以及对版型的疑虑。",
+          "evidence_keys": [
+            "c000001",
+            "c000003",
+            "c000007"
+          ],
+          "salience": "high"
+        },
+        {
+          "theme_id": "t2",
+          "label": "价格与优惠",
+          "summary": "多条评论询问本场是否有限时折扣、买赠活动和优惠券使用。",
+          "evidence_keys": [
+            "c000002",
+            "c000005"
+          ],
+          "salience": "medium"
+        }
+      ]
+    }
+  },
+  "theme_merge": {},
+  "qa_map": {
+    "2": {
+      "chunk_id": "b2",
+      "answers": [
+        {
+          "question": "面料会不会起球？",
+          "answer_summary": "评论中有人反馈穿了两次袖口有轻微起球，但大部分好评说面料舒服。",
+          "evidence_keys": [
+            "c000020",
+            "c000022"
+          ],
+          "confidence": "medium"
+        }
+      ]
+    },
+    "4": {
+      "chunk_id": "b4",
+      "answers": [
+        {
+          "question": "主播自己穿的是哪款？",
+          "answer_summary": "主播身上穿的是本场的主打款 A 系列，M 码。",
+          "evidence_keys": [
+            "c000045",
+            "c000046"
+          ],
+          "confidence": "high"
+        }
+      ]
+    },
+    "5": {
+      "chunk_id": "b5",
+      "answers": [
+        {
+          "question": "可以七天无理由退吗？",
+          "answer_summary": "评论区有人确认是支持的，退货运费自理。",
+          "evidence_keys": [
+            "c000050",
+            "c000052"
+          ],
+          "confidence": "medium"
+        }
+      ]
+    },
+    "1": {
+      "chunk_id": "b1",
+      "answers": [
+        {
+          "question": "这款衣服158cm能穿吗？",
+          "answer_summary": "根据评论区多数回复，158cm 建议选 S 码；如果喜欢宽松可以 M。",
+          "evidence_keys": [
+            "c000001",
+            "c000003"
+          ],
+          "confidence": "high"
+        },
+        {
+          "question": "今天有优惠券吗？",
+          "answer_summary": "评论里有人说本场直播间发了 50 元券，需满 300 可用。",
+          "evidence_keys": [
+            "c000002",
+            "c000005"
+          ],
+          "confidence": "medium"
+        }
+      ]
+    }
+  },
+  "qa_reduce": {}
+}

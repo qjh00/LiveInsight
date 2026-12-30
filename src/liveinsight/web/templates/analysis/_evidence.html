@@ -1,0 +1,13 @@
+{# 证据原文抽屉内容（点击"查看证据"时打开）#}
+{% if comment %}
+<div class="evidence">
+  <h4>证据原文 <code>{{ comment.selection_key }}</code></h4>
+  <p><strong>作者（脱敏）:</strong> {{ comment.author_name_masked or '匿名' }}</p>
+  <p><strong>时间:</strong> {{ comment.occurred_at_human or comment.occurred_at }}</p>
+  <blockquote style="border-left:3px solid #409eff; padding: 8px 12px; margin: 8px 0; background: #fafafa; border-radius: 0 4px 4px 0;">
+    {{ comment.content }}
+  </blockquote>
+</div>
+{% else %}
+<p>证据不可用（可能已被移除）。</p>
+{% endif %}

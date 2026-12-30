@@ -1,0 +1,64 @@
+{# DEV-31 T7：单轮问答卡片（面板列表与轮询片段共用）。
+   未终态卡片自带 qa-poll 标记 + hx 轮询，终态渲染后轮询自然停止。
+   DEV-37 R-37-07：turn_collapsed 为真时用 <details> 折叠旧轮（摘要行 + 完整内容仍在 DOM）；
+   片段轮询单独渲染时不传 turn_collapsed（默认展开）。
+   安全边界：问题/回答/引用全部 {{ }} 自动转义，禁用跳过转义的 safe 过滤器（规格 §四）。 #}
+{% macro turn_content(turn) %}
+  <div class="qa-turn-head">
+    <strong>第 {{ turn.turn_no }} 轮</strong>
+    {% if turn.thread_continued %}
+    <span class="chip">已关联前文（第 {{ turn.turn_no }} 轮）</span>
+    {% else %}
+    <span class="chip">本轮为独立问答，不沿用前文</span>
+    {% endif %}
+    <span class="qa-status">{{ turn.status_label }}</span>
+  </div>
+  <div class="qa-question">问：{{ turn.question }}</div>
+  {% if turn.snapshot_degraded %}
+  <div class="qa-note">（前文快照缺失，本轮为独立问答）</div>
+  {% endif %}
+  {% if turn.error %}
+  <div class="qa-error">失败（{{ turn.error.kind }}）：{{ turn.error.detail }}</div>
+  {% endif %}
+  {% for a in turn.answers %}
+  <div class="qa-answer">
+    <div class="summary">{{ a.summary }}</div>
+    <div class="stats">
+      <span class="ev-status-{{ a.evidence_status }}">{{ a.evidence_label }}</span>
+       |  证据引用 {{ a.citations|length }} 条
+    </div>
+    {% if a.citations %}
+    <ul class="qa-cites">
+      {% for c in a.citations %}
+      <li class="cite-{{ c.status }}">
+        <code>{{ c.selection_key }}</code>
+        <span class="cite-status">（{% if c.status == 'valid' %}有效{% else %}无效{% endif %}）</span>
+        {% if c.available %}
+          <span class="cite-author">{{ c.author_name_masked }}</span>
+          <span class="cite-time">{{ c.occurred_at_human }}</span>
+          <span class="cite-content">{{ c.content }}</span>
+        {% else %}
+          <span class="cite-unavailable">{{ c.unavailable_label }}</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endfor %}
+{% endmacro %}
+{% set collapsed = turn_collapsed if turn_collapsed is defined else false %}
+{% if collapsed %}
+<details class="card qa-turn qa-turn-old" id="qa-run-{{ turn.run_id }}">
+  <summary class="qa-turn-summary">第 {{ turn.turn_no }} 轮 · {{ turn.question | truncate(40, true, '…') }} · {{ turn.status_label }}</summary>
+  {{ turn_content(turn) }}
+</details>
+{% else %}
+<div class="card qa-turn{% if turn.status in ('queued', 'running') %} qa-poll{% endif %}"
+     id="qa-run-{{ turn.run_id }}"
+     {% if turn.status in ('queued', 'running') %}
+     hx-get="/qa/runs/{{ turn.run_id }}" hx-trigger="every 2s" hx-swap="outerHTML"
+     {% endif %}>
+  {{ turn_content(turn) }}
+</div>
+{% endif %}

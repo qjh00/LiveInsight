@@ -1,0 +1,91 @@
+{# 实时雷达面板片段 —— HTMX 15秒轮询目标，被 data_home.html include 和页面路由返回 #}
+{% set is_active = radar_active %}
+{% set current = radar_current %}
+
+<!-- 雷达开关按钮 -->
+<form hx-post="/api/v1/radar/{{ session.session_id }}/toggle"
+      hx-target="#radar-panel" hx-swap="innerHTML"
+      hx-indicator="#radar-loading" style="margin-top:4px; display:inline-block;">
+  <button type="submit"
+          class="btn{% if is_active %} cancel{% endif %}"
+          {% if not gate_enabled %}disabled{% endif %}>
+    {% if is_active %}关闭雷达{% else %}开启雷达{% endif %}
+  </button>
+  <span id="radar-loading" class="htmx-indicator spinner" style="margin-left:8px;">处理中...</span>
+</form>
+
+{% if is_active %}
+  <!-- 雷达运行状态 -->
+  <span class="radar-status-row">
+    <span class="status-badge status-running">运行中</span>
+    <span class="hint">窗口 {{ radar_window_seconds }}s · LLM情绪 {{ '开启' if radar_llm_enabled else '关闭（默认）' }}</span>
+  </span>
+
+  <!-- 实时热词展示 -->
+  <div style="margin-top:8px">
+    {% if current %}
+      <div class="radar-box">
+        <!-- 窗口信息 -->
+        <div class="radar-meta">
+          窗口: {{ current.window_start | int }} ~ {{ current.window_end | int }}
+          · 评论 {{ current.comment_count }}{% if current.truncated %}（已截断）{% endif %}
+          · 更新 {{ current.created_at | int }}
+        </div>
+
+        <!-- 热词 -->
+        <div>
+          <div class="radar-section-title">热词 TOP（本地，零成本）</div>
+          {% if current.hotwords %}
+            <div class="radar-hotwords">
+              {% for hw in current.hotwords %}
+                <span class="radar-hotword">
+                  {{ hw.word }} <span class="count">{{ hw.count }} 次</span>
+                </span>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="hint" style="margin:0;">评论不足或无有效热词</p>
+          {% endif %}
+        </div>
+
+        <!-- 情绪（可选） -->
+        {% if current.sentiment_label %}
+          <div style="margin-top:10px">
+            <div class="radar-section-title">情绪总结（LLM）</div>
+            <p style="margin:2px 0;font-size:13px">
+              {% if current.sentiment_label == 'positive' %}
+                <span class="gate-badge gate-on">positive</span>
+              {% elif current.sentiment_label == 'negative' %}
+                <span class="status-badge status-error">negative</span>
+              {% elif current.sentiment_label == 'mixed' %}
+                <span class="status-badge status-gapped">mixed</span>
+              {% else %}
+                <span class="status-badge status-stopped">{{ current.sentiment_label }}</span>
+              {% endif %}
+              · score {{ "%.2f"|format(current.sentiment_score) if current.sentiment_score else "-" }}
+            </p>
+            {% if current.sentiment_summary %}
+              <p style="margin:2px 0;font-size:13px;color:#606266">{{ current.sentiment_summary }}</p>
+            {% endif %}
+          </div>
+        {% endif %}
+
+        {% if current.llm_error %}
+          <p class="radar-llm-error">LLM 降级: {{ current.llm_error }}</p>
+        {% endif %}
+      </div>
+    {% else %}
+      <p class="hint" style="margin-top:8px;">等待第一次轮询（约 15 秒）...</p>
+    {% endif %}
+  </div>
+
+{% else %}
+  <!-- 未开启雷达 -->
+  <div style="margin-top:8px" class="hint">
+    {% if not collector_status or collector_status != 'collecting' %}
+      需 Session 处于「采集中」状态才能开启雷达
+    {% else %}
+      点击按钮开启实时雷达，每 15 秒自动刷新窗口内热词与情绪。
+    {% endif %}
+  </div>
+{% endif %}

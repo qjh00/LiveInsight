@@ -1,0 +1,8 @@
+{# DEV-37 R-37-01：主导航固定三项（场次与数据 / 分析工作台 / 多场对比）。
+   参数：active_nav（home / analysis / compare）、nav_session_id（可空）。
+   禁止在页面模板里各写一份导航，避免缺项与跳错场次。 #}
+<nav class="nav-tabs" aria-label="主导航">
+  <a class="nav-tab{% if active_nav == 'home' %} active{% endif %}" href="/{% if nav_session_id %}?session_id={{ nav_session_id }}{% endif %}">场次与数据</a>
+  <a class="nav-tab{% if active_nav == 'analysis' %} active{% endif %}" href="/analysis{% if nav_session_id %}?session_id={{ nav_session_id }}{% endif %}">分析工作台</a>
+  <a class="nav-tab{% if active_nav == 'compare' %} active{% endif %}" href="/compare">多场对比</a>
+</nav>

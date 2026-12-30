@@ -1,0 +1,291 @@
+{# DEV-41 R-41-01/04/05/06：场次管理页。
+   仅负责场次：筛选、列表（定高滚动）、逐行重命名、新建场次。
+   数据与评论（上传/概览/采集/雷达/批次/最近评论）已迁入 /data。 #}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>场次管理 · LiveInsight</title>
+<style>
+{% autoescape false %}{% include 'partials/_theme.css' %}{% endautoescape %}
+
+  /* ========== 筛选条 ========== */
+  .filter-bar {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .filter-bar label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #606266; }
+  .filter-control {
+    width: 160px; height: 36px; padding: 6px 10px;
+    font-size: 14px; line-height: 1.4;
+    color: #303133; background: #fff;
+    border: 1px solid #dcdfe6; border-radius: 4px;
+  }
+  .filter-actions { display: flex; align-items: center; gap: 8px; }
+  .filter-actions .btn { height: 36px; padding: 0 16px; }
+  .filter-error { color: #e6a23c; font-size: 12px; margin-bottom: 8px; }
+  .section-title { margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #1f2d3d; }
+  .section-title.spaced { margin-top: 18px; }
+
+  /* ========== 场次列表（定高滚动） ========== */
+  .session-list-scroll {
+    max-height: 420px;
+    overflow-y: auto;
+    padding: 8px;
+    border: 1px solid #ebeef5;
+    border-radius: 6px;
+    background: #fafafa;
+  }
+  .session-row {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 12px; padding: 10px 12px; border: 1px solid #ebeef5; border-radius: 6px;
+    margin-bottom: 8px; background: #fff;
+  }
+  .session-row:last-child { margin-bottom: 0; }
+  .session-row.active { border-color: #b3d8ff; background: #f5faff; }
+  .session-main { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; flex: 1; }
+  .session-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
+  .session-main strong { color: #1f2d3d; font-size: 15px; }
+  .session-main .meta { color: #909399; font-size: 12px; }
+  .session-main code { font-size: 12px; color: #606266; }
+  .session-main .primary-source { color: #909399; font-size: 12px; }
+  .session-actions { display: flex; align-items: flex-start; gap: 8px; flex-shrink: 0; }
+  .rename-box summary { cursor: pointer; color: #409eff; font-size: 13px; list-style: none; }
+  .rename-box summary::-webkit-details-marker { display: none; }
+  .rename-box[open] summary { margin-bottom: 6px; }
+  .rename-box form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .rename-box input[type=text] { width: 180px; }
+  .form-error { color: #f56c6c; font-size: 12px; min-height: 16px; margin-top: 4px; width: 100%; }
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin-bottom: 10px; }
+  .form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #606266; }
+  .field-hint { font-size: 12px; color: #909399; line-height: 1.5; }
+  .guide-card { background: #f5faff; border: 1px solid #d9ecff; border-radius: 6px; padding: 12px 16px; margin-top: 14px; }
+  .guide-card h3 { margin: 0 0 8px; font-size: 14px; color: #1f2d3d; }
+  .guide-card ul { margin: 0; padding-left: 18px; color: #606266; font-size: 13px; line-height: 1.7; }
+  .created-banner { background: #f0f9eb; border-color: #e1f3d8; color: #3d7a1c; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; font-size: 13px; }
+  .created-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  @media (max-width: 640px) {
+    .session-row { flex-direction: column; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+<script src="https://unpkg.com/htmx.org@1.9.12"></script>
+</head>
+<body hx-headers='{"X-Session-Token": "{{ token }}"}' data-session-id="{{ current_session_id }}">
+{% set active_nav = 'home' %}
+{% set nav_session_id = current_session_id %}
+
+<header class="app-header">
+  <div class="brand"><strong>LiveInsight</strong><span class="badge">直播评论洞察</span></div>
+  {% include 'partials/_nav.html' %}
+</header>
+
+<main class="app-main">
+
+<div class="page-header">
+  <div>
+    <h1>场次管理</h1>
+    <p class="page-subtitle">选择或新建场次；查看和管理该场次的数据与评论请进入「数据与评论」。</p>
+  </div>
+</div>
+
+{% include 'partials/_data_tabs.html' %}
+
+{% if show_created_banner %}
+<div class="card created-banner" role="status">
+  <div>新场次已创建：这是一个空场次。下一步请到「数据与评论」上传评论文件或开启真实采集。</div>
+  <div class="created-actions">
+    <a class="btn sm" href="/data?session_id={{ current_session_id|urlencode }}">去数据与评论</a>
+    <a class="btn secondary sm" href="/?session_id={{ current_session_id|urlencode }}">知道了</a>
+  </div>
+</div>
+{% endif %}
+
+<!-- 新建场次（置顶）与场次列表 -->
+<div class="card" id="session-manage">
+  <h3 class="section-title">新建场次</h3>
+  <form id="session-create-form" onsubmit="createSession(event)">
+    <div class="form-grid">
+      <label>场次名称
+        <input type="text" name="name" maxlength="120" required placeholder="例如：女装 12-19 专场">
+      </label>
+      <label>平台
+        <select name="platform">
+          <option value="douyin" selected>抖音</option>
+          <option value="kuaishou">快手</option>
+          <option value="bilibili">B站</option>
+          <option value="custom">自定义</option>
+        </select>
+      </label>
+      <label>房间 ID / 直播间地址（选填）
+        <input type="text" name="room_id" maxlength="500" placeholder="B站房间号或直播地址，如 22637261 或 https://live.bilibili.com/22637261">
+        <span class="field-hint">同一房间的场次才能做多场对比；这里填写的地址也会作为「数据与评论」真实采集的默认直播间地址。</span>
+      </label>
+      <label>别名（选填）
+        <input type="text" name="alias" placeholder="例如：女装">
+      </label>
+    </div>
+    <button class="btn" type="submit">新建场次</button>
+    <div class="form-error" id="create-error"></div>
+  </form>
+
+  <h3 class="section-title spaced">场次列表</h3>
+  <form id="session-filter" method="get" action="/" class="filter-bar">
+    {% if current_session_id %}<input type="hidden" name="session_id" value="{{ current_session_id }}">{% endif %}
+    <label>平台
+      <select name="platform" class="filter-control">
+        <option value="">全部平台</option>
+        {% for p in platform_options %}
+        <option value="{{ p.value }}"{% if filter_platform == p.value %} selected{% endif %}>{{ p.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>创建时间（起）
+      <input type="date" name="date_from" class="filter-control" value="{{ filter_date_from }}">
+    </label>
+    <label>创建时间（止）
+      <input type="date" name="date_to" class="filter-control" value="{{ filter_date_to }}">
+    </label>
+    <label>数据类型
+      <select name="data_type" class="filter-control">
+        <option value="">全部类型</option>
+        {% for dt in data_type_options %}
+        <option value="{{ dt.value }}"{% if filter_data_type == dt.value %} selected{% endif %}>{{ dt.label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="filter-actions">
+      <button class="btn" type="submit">筛选</button>
+      <a class="btn secondary" href="/{% if current_session_id %}?session_id={{ current_session_id|urlencode }}{% endif %}">重置</a>
+    </div>
+  </form>
+  {% if filter_error %}
+  <div class="filter-error" role="alert">{{ filter_error }}</div>
+  {% endif %}
+
+  {% if sessions %}
+  <div id="session-list" class="session-list-scroll">
+    {% for s in sessions %}
+    <div class="session-row{% if s.session_id == current_session_id %} active{% endif %}" data-session-row="{{ s.session_id }}">
+      <div class="session-main">
+        <div class="session-line session-line-primary">
+          <strong>{{ s.name }}</strong>
+          {% if s.alias %}<span class="chip">{{ s.alias }}</span>{% endif %}
+          <span class="meta">{{ s.platform_label }}{% if s.room_id %} · 房间 {{ s.room_id }}{% endif %} · 创建 {{ s.created_date }}</span>
+          <code>{{ s.session_id }}</code>
+        </div>
+        <div class="session-line session-line-secondary">
+          <span class="meta">{{ s.comment_count }} 条评论 · {{ s.batch_count }} 个批次 · 更新 {{ s.updated_at }}</span>
+          <span class="primary-source">主来源：{{ s.primary_source_label }}</span>
+        </div>
+      </div>
+      <div class="session-actions">
+        <a class="btn sm" href="/data?session_id={{ s.session_id|urlencode }}">管理数据</a>
+        <details class="rename-box">
+          <summary>重命名</summary>
+          <form id="rename-form-{{ s.session_id }}" data-session-id="{{ s.session_id }}" onsubmit="renameSession(event)">
+            <input type="text" name="name" value="{{ s.name }}" maxlength="120" required>
+            <button class="btn sm" type="submit">保存</button>
+            <div class="form-error" id="rename-error-{{ s.session_id }}" data-rename-error></div>
+          </form>
+        </details>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% elif has_any_sessions %}
+  <div class="empty-state">没有符合筛选条件的场次</div>
+  <p style="margin-top:10px;"><a class="btn secondary" href="/">重置筛选</a></p>
+  {% else %}
+  <div class="empty-state">还没有场次。先在上方新建一个场次，再进入「数据与评论」上传评论文件或开启真实采集。</div>
+  {% endif %}
+
+  <div class="guide-card" id="session-guide">
+    <h3>场次是什么？</h3>
+    <ul>
+      <li>一个场次 = 一场直播的数据容器：评论、导入/采集批次、主题分析、问答和多场对比都归到某个场次名下。</li>
+      <li>新建场次只创建空场次，不会自动采集评论，也不会自动生成数据。</li>
+      <li>建好场次后，点该行「管理数据」进入「数据与评论」：上传评论文件（CSV / XLSX / JSON），或在合规开关开启后开启真实采集。</li>
+    </ul>
+  </div>
+</div>
+
+</main>
+
+<footer class="app-footer">LiveInsight · 直播评论洞察</footer>
+
+<script>
+const BOOT_TOKEN = '{{ token }}';
+
+function showTokenError(box) {
+  box.textContent = '写操作令牌缺失或已失效（重启应用后令牌会变化），请刷新页面后重试。';
+}
+
+async function createSession(ev) {
+  ev.preventDefault();
+  const form = ev.target;
+  const box = document.getElementById('create-error');
+  box.textContent = '';
+  const payload = {
+    name: form.elements['name'].value,
+    platform: form.elements['platform'].value
+  };
+  const room = form.elements['room_id'].value.trim();
+  if (room) payload.room_id = room;
+  const alias = form.elements['alias'].value.trim();
+  if (alias) payload.alias = alias;
+  try {
+    const resp = await fetch('/api/v1/sessions', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-Session-Token': BOOT_TOKEN},
+      body: JSON.stringify(payload)
+    });
+    const data = await resp.json().catch(function () { return {}; });
+    if (resp.status === 201) {
+      window.location.href = '/?session_id=' + encodeURIComponent(data.session_id) + '&created=1';
+      return;
+    }
+    if (resp.status === 409) { box.textContent = '别名已被占用，请换一个'; }
+    else if (resp.status === 403) { showTokenError(box); }
+    else { box.textContent = data.message || ('创建失败：HTTP ' + resp.status); }
+  } catch (e) {
+    box.textContent = '创建失败：网络异常，请稍后重试。';
+  }
+}
+
+async function renameSession(ev) {
+  ev.preventDefault();
+  const form = ev.target;
+  const sid = form.dataset.sessionId;
+  const box = form.querySelector('[data-rename-error]');
+  const btn = form.querySelector('button[type=submit]');
+  box.textContent = '';
+  if (btn) btn.disabled = true;
+  const name = form.elements['name'].value;
+  try {
+    const resp = await fetch('/api/v1/sessions/' + encodeURIComponent(sid), {
+      method: 'PATCH',
+      headers: {'Content-Type': 'application/json', 'X-Session-Token': BOOT_TOKEN},
+      body: JSON.stringify({name: name})
+    });
+    const data = await resp.json().catch(function () { return {}; });
+    if (resp.status === 200) { window.location.reload(); return; }
+    if (btn) btn.disabled = false;
+    if (resp.status === 403) { showTokenError(box); }
+    else if (resp.status === 404) { box.textContent = '场次不存在，请刷新页面后重试'; }
+    else if (resp.status === 400 || resp.status === 422) {
+      box.textContent = data.message || '名称不能为空且不超过 120 字';
+    }
+    else { box.textContent = data.message || ('重命名失败：HTTP ' + resp.status); }
+  } catch (e) {
+    if (btn) btn.disabled = false;
+    box.textContent = '重命名失败：网络异常，请稍后重试';
+  }
+}
+
+</script>
+
+</body>
+</html>

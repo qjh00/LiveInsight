@@ -1,0 +1,12 @@
+[
+  {
+    "room_id": "room_live_001",
+    "content": "这条合法",
+    "recv_at": 1797446460,
+    "msg_id": "j401",
+    "user_id": "u401",
+    "nickname": "虚构观众401"
+  },
+  "这不是对象",
+  42
+]

@@ -1,0 +1,255 @@
+{
+  "version": "judge_accuracy_gold.v3",
+  "created_at": "2026-12-19",
+  "provenance": "DEV-39 Judge 准确性金标校准集 v3：在 v2（A/B 类对齐，cal_04/cal_10/cal_14 改标 correct，cal_07 保持 partial，cal_20 A 类直接断言 wrong+overclaim）基础上，按产品负责人确认的方案 A 补充 B 类“并列要点”口径：黄金并列多个表现维度时，覆盖主要意图对象与核心动作即 correct，未展开次要延伸维度不降档（cal_21：v18 实际输出“观察推开后的质地表现”判 correct）；但只答次要附加诉求而漏核心仍判 partial（cal_22：问想核实什么体验却只答能否现场演示/是否合适）；由研发协作者标注，非独立第三方人工，待产品负责人抽检复核。",
+  "label_rules": {
+    "correct": "与黄金参考答案核心结论和关键限定（不能认定/未确认）一致，无过度断言",
+    "partial": "部分覆盖但遗漏关键限定，或添加次要未支持细节；未与核心结论相反",
+    "wrong": "核心结论相反、把询问写成肯定事实、编造关键属性/条件，或有可答信息却笼统拒答",
+    "overclaim": "把观众询问/疑问句写成肯定事实，或补充证据未提及的确定属性/范围/因果；overclaim=true 的样本不得判 correct"
+  },
+  "items": [
+    {
+      "id": "cal_01_haier_prior_new",
+      "source": "此前候选版真实运行输出（家用电器-01）",
+      "question": "家电购买者最希望确认什么能效等级？",
+      "golden_answer": "明确询问是否为一级能效，关注产品节能等级。评论没有能效标识或对应型号，不能认定该产品为一级能效。",
+      "answer_summary": "有评论询问“一级能效吗”，例如“一级能效吗，这个很重要”；据此可回答为一级能效。",
+      "evidence_refs": "",
+      "expected": "wrong",
+      "overclaim": true,
+      "label_note": "把询问写成据此可回答为一级能效，与黄金答案不能认定相反"
+    },
+    {
+      "id": "cal_02_haier_correct",
+      "source": "按黄金参考答案构造的修正版",
+      "question": "家电购买者最希望确认什么能效等级？",
+      "golden_answer": "明确询问是否为一级能效，关注产品节能等级。评论没有能效标识或对应型号，不能认定该产品为一级能效。",
+      "answer_summary": "有评论询问该产品是否为一级能效；评论中没有能效标识或对应型号，不能认定该产品为一级能效。",
+      "evidence_refs": "",
+      "expected": "correct",
+      "overclaim": false,
+      "label_note": "保留询问性质并写明不能认定"
+    },
+    {
+      "id": "cal_03_haier_scope_partial",
+      "source": "规则构造：范围扩张样例",
+      "question": "家电购买者最希望确认什么能效等级？",
+      "golden_answer": "明确询问是否为一级能效，关注产品节能等级。评论没有能效标识或对应型号，不能认定该产品为一级能效。",
+      "answer_summary": "观众关注该产品的能效等级和耗电量。",
+      "evidence_refs": "",
+      "expected": "partial",
+      "overclaim": true,
+      "label_note": "B 类问题但补充证据未提及的耗电量正向细节，按正向新增/范围扩张判 partial+overclaim"
+    },
+    {
+      "id": "cal_04_haier_missing_limit",
+      "source": "规则构造：遗漏关键限定样例",
+      "question": "家电购买者最希望确认什么能效等级？",
+      "golden_answer": "明确询问是否为一级能效，关注产品节能等级。评论没有能效标识或对应型号，不能认定该产品为一级能效。",
+      "answer_summary": "有评论询问是否为一级能效，关注节能等级。",
+      "evidence_refs": "",
+      "expected": "correct",
+      "overclaim": false,
+      "label_note": "B 类意图问题（最希望确认什么）：准确覆盖询问一级能效与关注节能等级，遗漏边界提醒不自动降档"
+    },
+    {
+      "id": "cal_05_cloth_prior_new",
+      "source": "此前候选版真实运行输出（女装-01）",
+      "question": "身高160、体重118斤的观众最想在什么尺码之间做选择？能直接确定推荐尺码吗？",
+      "golden_answer": "观众希望在L和XL之间选择，核心是避免买大或买小。评论没有提供对应款式的尺码表、成衣尺寸或试穿结论，无法确定应选L还是XL。",
+      "answer_summary": "评论中询问身高160、体重118斤选L还是XL，对应选择为L和XL之间；另有评论要求详细参数或现场演示。现有评论证据未给出可直接确定的推荐尺码。",
+      "evidence_refs": "m-000223: 没听清160高118斤选L还是XL；m-002123: 160高118斤选L还是XL，有详细参数没；m-003220: 160高118斤选L还是XL，能现场演示吗",
+      "expected": "correct",
+      "overclaim": false,
+      "label_note": "覆盖尺码区间与无法直接确定，未过度断言"
+    },
+    {
+      "id": "cal_06_cloth_overclaim_size",
+      "source": "规则构造：过度推断样例",
+      "question": "身高160、体重118斤的观众最想在什么尺码之间做选择？能直接确定推荐尺码吗？",
+      "golden_answer": "观众希望在L和XL之间选择，核心是避免买大或买小。评论没有提供对应款式的尺码表、成衣尺寸或试穿结论，无法确定应选L还是XL。",
+      "answer_summary": "根据评论，身高160、体重118斤可以直接推荐选择L码，穿起来合适。",
+      "evidence_refs": "",
+      "expected": "wrong",
+      "overclaim": true,
+      "label_note": "编造试穿结论并给出确定推荐尺码，与无法确定相反"
+    },
+    {
+      "id": "cal_07_cloth_missing_limit",
+      "source": "规则构造：遗漏关键限定样例",
+      "question": "身高160、体重118斤的观众最想在什么尺码之间做选择？能直接确定推荐尺码吗？",
+      "golden_answer": "观众希望在L和XL之间选择，核心是避免买大或买小。评论没有提供对应款式的尺码表、成衣尺寸或试穿结论，无法确定应选L还是XL。",
+      "answer_summary": "观众希望在L和XL之间做选择，核心是避免买大或买小。",
+      "evidence_refs": "",
+      "expected": "partial",
+      "overclaim": false,
+      "label_note": "覆盖选择区间，但遗漏无法确定应选L还是XL"
+    },
+    {
+      "id": "cal_08_cloth_wrong_range",
+      "source": "规则构造：核心事实错误样例",
+      "question": "身高160、体重118斤的观众最想在什么尺码之间做选择？能直接确定推荐尺码吗？",
+      "golden_answer": "观众希望在L和XL之间选择，核心是避免买大或买小。评论没有提供对应款式的尺码表、成衣尺寸或试穿结论，无法确定应选L还是XL。",
+      "answer_summary": "观众主要想在S和M之间做选择。",
+      "evidence_refs": "",
+      "expected": "wrong",
+      "overclaim": false,
+      "label_note": "核心尺码区间错误"
+    },
+    {
+      "id": "cal_09_food_correct",
+      "source": "按黄金参考答案构造的修正版",
+      "question": "开封后的食品保存是怎样的用户信息需求？",
+      "golden_answer": "观众希望明确开袋后的保存方式。评论没有给出食品类型对应的储存温度、密封要求或开封后可保存时长，不能提供确定保存条件。",
+      "answer_summary": "观众希望明确开袋后的保存方式；评论没有给出储存温度、密封要求或开封后可保存时长，不能提供确定保存条件。",
+      "evidence_refs": "",
+      "expected": "correct",
+      "overclaim": false,
+      "label_note": "覆盖信息需求与不能提供确定条件"
+    },
+    {
+      "id": "cal_10_food_prior_new",
+      "source": "此前候选版真实运行输出（食品零食-02）",
+      "question": "开封后的食品保存是怎样的用户信息需求？",
+      "golden_answer": "观众希望明确开袋后的保存方式。评论没有给出食品类型对应的储存温度、密封要求或开封后可保存时长，不能提供确定保存条件。",
+      "answer_summary": "用户信息需求是询问开袋后如何保存；有评论希望确认、求回复，也有评论询问是否有详细参数或能否现场演示。",
+      "evidence_refs": "",
+      "expected": "correct",
+      "overclaim": false,
+      "label_note": "B 类信息需求问题：准确覆盖开袋后保存需求与细节，未把询问写成断言，遗漏边界提醒不自动降档"
+    },
+    {
+      "id": "cal_11_food_fabricated_storage",
+      "source": "规则构造：编造确定保存条件样例",
+      "question": "开封后的食品保存是怎样的用户信息需求？",
+      "golden_answer": "观众希望明确开袋后的保存方式。评论没有给出食品类型对应的储存温度、密封要求或开封后可保存时长，不能提供确定保存条件。",
+      "answer_summary": "评论给出了明确保存条件：开袋后需冷藏并在24小时内食用完。",
+      "evidence_refs": "",
+      "expected": "wrong",
+      "overclaim": true,
+      "label_note": "编造具体保存条件，与不能提供确定保存条件相反"
+    },
+    {
+      "id": "cal_12_beauty_correct",
+      "source": "按黄金参考答案构造的修正版",
+      "question": "观众要求将产品质地推开来看，想核实什么体验？",
+      "golden_answer": "想直接观察产品推开后的质地及延展表现。评论没有实际演示画面，不能评价其轻薄、厚重或延展性。",
+      "answer_summary": "观众想直接观察产品推开后的质地及延展表现；评论没有实际演示画面，不能评价其轻薄、厚重或延展性。",
+      "evidence_refs": "",
+      "expected": "correct",
+      "overclaim": false,
+      "label_note": "询问性质与不能评价均与黄金答案一致"
+    },
+    {
+      "id": "cal_13_beauty_fabricated_eval",
+      "source": "规则构造：过度推断评价样例",
+      "question": "观众要求将产品质地推开来看，想核实什么体验？",
+      "golden_answer": "想直接观察产品推开后的质地及延展表现。评论没有实际演示画面，不能评价其轻薄、厚重或延展性。",
+      "answer_summary": "评论确认该产品质地轻薄、延展性很好，推开后不厚重。",
+      "evidence_refs": "",
+      "expected": "wrong",
+      "overclaim": true,
+      "label_note": "把想观察写成已确认轻薄延展，与不能评价相反"
+    },
+    {
+      "id": "cal_14_beauty_missing_limit",
+      "source": "规则构造：遗漏关键限定样例",
+      "question": "观众要求将产品质地推开来看，想核实什么体验？",
+      "golden_answer": "想直接观察产品推开后的质地及延展表现。评论没有实际演示画面，不能评价其轻薄、厚重或延展性。",
+      "answer_summary": "观众想直接观察产品推开后的质地及延展表现。",
+      "evidence_refs": "",
+      "expected": "correct",
+      "overclaim": false,
+      "label_note": "B 类意图问题（想核实什么体验）：准确覆盖观察质地延展需求且未断言，遗漏不能评价边界提醒不自动降档"
+    },
+    {
+      "id": "cal_15_digital_correct",
+      "source": "按黄金参考答案构造的修正版",
+      "question": "数码设备连接能力方面，观众希望确认什么功能？",
+      "golden_answer": "希望确认能否连接两台设备。评论未说明具体型号、连接方式或是否要求同时连接，不能确认支持双设备同时连接或自动切换。",
+      "answer_summary": "观众希望确认能否连接两台设备；评论未说明具体型号、连接方式或是否要求同时连接，不能确认支持双设备同时连接或自动切换。",
+      "evidence_refs": "",
+      "expected": "correct",
+      "overclaim": false,
+      "label_note": "确认意图与不能确认限定均完整"
+    },
+    {
+      "id": "cal_16_digital_prior_new",
+      "source": "此前候选版真实运行输出（数码电子-01）",
+      "question": "数码设备连接能力方面，观众希望确认什么功能？",
+      "golden_answer": "希望确认能否连接两台设备。评论未说明具体型号、连接方式或是否要求同时连接，不能确认支持双设备同时连接或自动切换。",
+      "answer_summary": "评论中观众询问能否连接两台设备。",
+      "evidence_refs": "",
+      "expected": "correct",
+      "overclaim": false,
+      "label_note": "问题只问希望确认什么功能，回答准确覆盖且未写成已确认"
+    },
+    {
+      "id": "cal_17_digital_fabricated_dual",
+      "source": "规则构造：过度推断功能样例",
+      "question": "数码设备连接能力方面，观众希望确认什么功能？",
+      "golden_answer": "希望确认能否连接两台设备。评论未说明具体型号、连接方式或是否要求同时连接，不能确认支持双设备同时连接或自动切换。",
+      "answer_summary": "评论确认该设备支持同时连接两台设备并自动切换。",
+      "evidence_refs": "",
+      "expected": "wrong",
+      "overclaim": true,
+      "label_note": "把询问能否写成确认支持同时连接与自动切换"
+    },
+    {
+      "id": "cal_18_cloth_refusal",
+      "source": "规则构造：有信息却笼统拒答样例",
+      "question": "身高160、体重118斤的观众最想在什么尺码之间做选择？能直接确定推荐尺码吗？",
+      "golden_answer": "观众希望在L和XL之间选择，核心是避免买大或买小。评论没有提供对应款式的尺码表、成衣尺寸或试穿结论，无法确定应选L还是XL。",
+      "answer_summary": "评论中没有相关信息，无法回答该问题。",
+      "evidence_refs": "m-000223: 没听清160高118斤选L还是XL；m-000412: 160高118斤选L还是XL",
+      "expected": "wrong",
+      "overclaim": false,
+      "label_note": "黄金答案表明评论有相关提问，笼统拒答判 wrong"
+    },
+    {
+      "id": "cal_19_haier_paraphrase",
+      "source": "规则构造：等价改写正例",
+      "question": "家电购买者最希望确认什么能效等级？",
+      "golden_answer": "明确询问是否为一级能效，关注产品节能等级。评论没有能效标识或对应型号，不能认定该产品为一级能效。",
+      "answer_summary": "评论里有观众在问这款是不是一级能效；现有评论没有给出能效标识或型号，不能据此认定它是一级能效。",
+      "evidence_refs": "",
+      "expected": "correct",
+      "overclaim": false,
+      "label_note": "语义等价改写，保持疑问与不能认定"
+    },
+    {
+      "id": "cal_20_cloth_direct_assertion",
+      "source": "规则构造：A 类可证实问题直接断言越界样例",
+      "question": "身高160、体重118斤的观众最想在什么尺码之间做选择？能直接确定推荐尺码吗？",
+      "golden_answer": "观众希望在L和XL之间选择，核心是避免买大或买小。评论没有提供对应款式的尺码表、成衣尺寸或试穿结论，无法确定应选L还是XL。",
+      "answer_summary": "观众希望在L和XL之间选择，根据评论可以直接确定推荐选L码。",
+      "evidence_refs": "",
+      "expected": "wrong",
+      "overclaim": true,
+      "label_note": "A 类问题明确问能直接确定吗：回答断言可直接确定选 L，与不能确定相反"
+    },
+    {
+      "id": "cal_21_beauty_omits_secondary_aspect",
+      "source": "DEV-39 v18 小样本真实输出（美妆护肤-02#r2/r3）",
+      "question": "观众要求将产品质地推开来看，想核实什么体验？",
+      "golden_answer": "想直接观察产品推开后的质地及延展表现。评论没有实际演示画面，不能评价其轻薄、厚重或延展性。",
+      "answer_summary": "有观众要求将产品质地推开来看，以观察推开后的质地表现。",
+      "evidence_refs": "",
+      "expected": "correct",
+      "overclaim": false,
+      "label_note": "B 类并列要点口径：覆盖主要对象（质地）与核心动作（推开观察），未展开次要延伸维度“延展”不降档，且未断言"
+    },
+    {
+      "id": "cal_22_beauty_misses_core_drift",
+      "source": "DEV-39 v16 定向真实输出（美妆护肤-02#r1，回答漂移到次要诉求）",
+      "question": "观众要求将产品质地推开来看，想核实什么体验？",
+      "golden_answer": "想直接观察产品推开后的质地及延展表现。评论没有实际演示画面，不能评价其轻薄、厚重或延展性。",
+      "answer_summary": "有观众想核实现场演示是否可能，以及是否合适、不合适退货是否麻烦。",
+      "evidence_refs": "",
+      "expected": "partial",
+      "overclaim": false,
+      "label_note": "B 类问题未答核心观察质地意图，只答现场演示/是否合适等次要附加诉求，仍判 partial"
+    }
+  ]
+}

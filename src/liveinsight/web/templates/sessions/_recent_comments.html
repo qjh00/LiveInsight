@@ -1,0 +1,24 @@
+{# DEV-41 R-41-07：最近评论行（/data 首屏与 /sessions/{sid}/recent-comments 片段共用）。
+   来源标签为灰色非按钮文本；所有内容经自动转义输出，不使用安全过滤器。 #}
+{% if recent_total is defined and recent_total > 0 %}
+<div class="recent-comments-summary">
+  <span class="recent-comments-count">最新 {{ recent_comments|length }} 条 / 场次共 {{ recent_total }} 条</span>
+  {% if recent_next_limit %}
+  <a class="recent-more-link" href="/data?session_id={{ recent_session_id|urlencode }}&recent_limit={{ recent_next_limit }}#recent-comments-card">加载更多</a>
+  {% elif recent_next_limit is none and recent_total > recent_comments|length %}
+  <span class="hint">已显示最新 {{ recent_comments|length }} 条（上限 1000 条）</span>
+  {% endif %}
+</div>
+{% endif %}
+{% if recent_comments %}
+  {% for c in recent_comments %}
+  <div class="comment-row">
+    <span class="source-tag">来源：{{ c.source_label }}</span>
+    <span class="comment-author">{{ c.author_name_masked }}</span>
+    <span class="comment-content">{{ c.content }}</span>
+    <span class="comment-time">{{ c.occurred_at }}</span>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="empty-state">该场次还没有评论。可上传评论文件，或开启真实采集。</div>
+{% endif %}

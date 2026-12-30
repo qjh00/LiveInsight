@@ -1,0 +1,32 @@
+{# 运行状态片段（HTMX 轮询区域）DEV-27 T3/T4：块进度 + 阶段 + 重试留痕 + 终态自动刷新 #}
+<div class="run-status">
+{% if status == 'queued' %}
+  <span class="status-badge status-starting">排队中</span>
+  <span>已提交，等待执行</span>
+{% elif status == 'running' %}
+  <span class="status-badge status-running">运行中</span>
+  <span>{{ stage or 'map' }} 阶段 · 第 {{ chunk_no }}/{{ chunk_count }} 块</span>
+  {% if error_stage and error_kind %}
+    <div class="chip warn">{{ error_stage }}: {{ error_kind }}（重试中）</div>
+  {% endif %}
+{% elif status == 'succeeded' %}
+  <span class="status-badge status-running">已完成</span>
+  <span>耗时 {{ duration_ms if duration_ms is not none else '-' }}ms</span>
+{% elif status == 'empty' %}
+  <span class="status-badge status-gapped">无评论</span>
+  <span>范围内无评论</span>
+{% elif status == 'failed' %}
+  <span class="status-badge status-error">失败</span>
+  {% if error_stage %}<span class="chip warn">阶段: {{ error_stage }}</span>{% endif %}
+  {% if error_kind %}<span class="chip warn">原因: {{ error_kind }}</span>{% endif %}
+  {% if error_detail %}<span class="chip warn">详情: {{ error_detail[:120] }}</span>{% endif %}
+{% elif status == 'cancelled' %}
+  <span class="status-badge status-stopped">已取消</span>
+{% elif status == 'interrupted' %}
+  <span class="status-badge status-gapped">已中断</span>
+  <span>上次运行中断（应用重启时标记），可重新分析</span>
+{% endif %}
+</div>
+{% if hx_poll and status not in ('queued', 'running') %}
+<script>location.reload();</script>
+{% endif %}

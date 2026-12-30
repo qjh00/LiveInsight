@@ -1,0 +1,181 @@
+{% macro _fmt_epoch(ts) -%}
+{% if ts is none %}—{% else %}
+{{ ts | float | round(0) | int | string | fromisoformat_if_epoch }}
+{% endif %}
+{%- endmacro %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>运行详情 · LiveInsight</title>
+<style>
+{% autoescape false %}{% include 'partials/_theme.css' %}{% endautoescape %}
+
+  .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .actions a, .actions button {
+    display: inline-flex; align-items: center;
+    padding: 6px 14px; font-family: inherit; font-size: 13px; line-height: 1.4;
+    color: #fff; background: #409eff; border: 1px solid #409eff;
+    border-radius: 4px; cursor: pointer; text-decoration: none;
+  }
+  .actions a:hover, .actions button:hover { background: #66b1ff; border-color: #66b1ff; text-decoration: none; }
+  .actions .warn { background: #f56c6c; border-color: #f56c6c; }
+  .actions .warn:hover { background: #f78989; border-color: #f78989; }
+
+  h2 { font-size: 15px; font-weight: 600; color: #1f2d3d; margin: 24px 0 10px; }
+
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 0; font-size: 13px; color: #606266; }
+  .meta dt { color: #909399; }
+  .meta dd { margin: 0 0 4px; color: #303133; }
+  .meta-pair { display: flex; gap: 8px; align-items: baseline; }
+
+  table { margin-top: 8px; }
+  .failed-row td { background: #fef0f0; }
+  .error-text { color: #f56c6c; }
+
+  .badge {
+    display: inline-block; padding: 1px 8px; border-radius: 4px;
+    font-size: 12px; font-weight: 600; line-height: 1.7;
+  }
+  .badge-succeeded { background: #f0f9eb; color: #67c23a; }
+  .badge-failed { background: #fef0f0; color: #f56c6c; }
+  .badge-queued { background: #f4f4f5; color: #909399; }
+  .badge-running { background: #ecf5ff; color: #409eff; }
+  .badge-empty { background: #fdf6ec; color: #e6a23c; }
+  .badge-cancelled { background: #f4f4f5; color: #606266; }
+  .badge-interrupted { background: #fdf6ec; color: #e6a23c; }
+
+  pre {
+    background: #fafafa; border: 1px solid #ebeef5; padding: 12px;
+    border-radius: 4px; overflow-x: auto; font-size: 12px;
+  }
+  .sha { font-size: 12px; word-break: break-all; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand"><strong>LiveInsight</strong><span class="badge" style="color:#909399;background:#f4f4f5;font-weight:400;">运行详情</span></div>
+</header>
+
+<main class="app-main">
+
+<h1>运行详情</h1>
+
+<div class="actions">
+    <a href="/api/v1/runs/{{ detail.run.run_id }}/diagnostic" target="_blank">复制诊断信息</a>
+    <form style="display:inline" method="post" action="/api/v1/runs/{{ detail.run.run_id }}/retry">
+        <button type="submit" class="warn" onclick="return confirm('重试将创建新 run_id，旧记录保留')">重试（新 run_id）</button>
+    </form>
+</div>
+
+<!-- 状态徽章 + 类型 + 核心元数据 -->
+<h2>基本信息</h2>
+<dl class="meta">
+    <dt>运行 ID</dt><dd><code>{{ detail.run.run_id }}</code></dd>
+    <dt>场次</dt><dd>{{ detail.run.session_id }}</dd>
+    <dt>类型</dt><dd>{{ detail.run.run_type }}</dd>
+    <dt>状态</dt>
+        <dd><span class="badge badge-{{ detail.run.status }}">{{ detail.run.status }}</span></dd>
+    <dt>开始时间</dt><dd>{{ detail.run.started_at }}</dd>
+    {% if detail.run.finished_at %}
+    <dt>结束时间</dt><dd>{{ detail.run.finished_at }}</dd>
+    <dt>耗时</dt><dd>{{ detail.run.duration_ms }} ms</dd>
+    {% endif %}
+    {% if detail.run.error_kind %}
+    <dt>错误分类</dt><dd class="error-text">{{ detail.run.error_kind }}</dd>
+    {% endif %}
+    {% if detail.run.error_stage %}
+    <dt>失败阶段</dt><dd>{{ detail.run.error_stage }}</dd>
+    {% endif %}
+</dl>
+
+<!-- 范围 + 覆盖 -->
+<h2>范围与覆盖</h2>
+<dl class="meta">
+    <dt>范围起点</dt><dd>{{ detail.run.from_at or '整场' }}</dd>
+    <dt>范围终点</dt><dd>{{ detail.run.to_at or '整场' }}</dd>
+    {% if detail.run.total_in_range is not none %}
+    <dt>范围内总数</dt><dd>{{ detail.run.total_in_range }}</dd>
+    {% endif %}
+    {% if detail.run.analyzed_count is not none %}
+    <dt>实际分析条数</dt><dd>{{ detail.run.analyzed_count }}</dd>
+    {% endif %}
+    {% if detail.run.chunk_count is not none %}
+    <dt>分块数</dt><dd>{{ detail.run.chunk_count }}</dd>
+    {% endif %}
+    {% if detail.run.truncated %}
+    <dt>截断标记</dt><dd style="color:#e6a23c">是（{{ detail.run.truncated }} 条未覆盖）</dd>
+    {% endif %}
+    {% if detail.run.sampling_policy %}
+    <dt>采样策略</dt><dd style="color:#e6a23c">{{ detail.run.sampling_policy }}</dd>
+    {% endif %}
+</dl>
+
+{% if detail.snapshot %}
+<h2>快照</h2>
+<dl class="meta">
+    <dt>快照 ID</dt><dd><code>{{ detail.snapshot.snapshot_id }}</code></dd>
+    <dt>覆盖条数</dt><dd>{{ detail.snapshot.analyzed_count }} / {{ detail.snapshot.total_in_range }}</dd>
+    <dt>Payload SHA-256</dt><dd class="sha">{{ detail.snapshot.payload_sha256 }}</dd>
+</dl>
+{% endif %}
+
+<!-- 块级明细 -->
+{% if detail.chunks %}
+<h2>块级明细</h2>
+<table class="data-table">
+    <thead><tr><th>块号</th><th>状态</th><th>评论数</th><th>尝试次数</th><th>错误分类</th></tr></thead>
+    <tbody>
+    {% for c in detail.chunks %}
+    <tr class="{{ 'failed-row' if c.status == 'failed' else '' }}">
+        <td>#{{ c.chunk_no }}</td>
+        <td>{{ c.status }}</td>
+        <td>{{ c.comment_count or '—' }}</td>
+        <td>{{ c.attempts or 0 }}</td>
+        <td class="error-text">{{ c.error_kind or '—' }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<!-- 提示词 / 模型 -->
+<h2>提示词 / 模型</h2>
+<dl class="meta">
+    <dt>模型</dt><dd>{{ detail.run.model_id or '—' }}</dd>
+    <dt>提示词</dt><dd>{{ detail.run.prompt_id or '—' }}</dd>
+    <dt>提示词版本</dt><dd>{{ detail.run.prompt_version or '—' }}</dd>
+    {% if detail.run.prompt_sha256 %}
+    <dt>提示词 SHA-256</dt><dd class="sha">{{ detail.run.prompt_sha256 }}</dd>
+    {% endif %}
+</dl>
+
+<!-- 关联报告 -->
+{% if detail.reports %}
+<h2>关联报告</h2>
+<table class="data-table">
+    <thead><tr><th>报告 ID</th><th>格式</th><th>创建时间</th></tr></thead>
+    <tbody>
+    {% for r in detail.reports %}
+    <tr>
+        <td><a href="/api/v1/reports/{{ r.report_id }}/download">{{ r.report_id[:12] }}…</a></td>
+        <td>{{ r.format }}</td>
+        <td>{{ r.created_at }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+
+<p class="hint" style="margin-top:16px;">
+    诊断信息仅含运行元数据（提示词版本、模型、错误分类、块级摘要），不含评论文本、昵称或密钥。
+</p>
+
+</main>
+
+<footer class="app-footer">LiveInsight · 直播评论洞察</footer>
+
+</body>
+</html>

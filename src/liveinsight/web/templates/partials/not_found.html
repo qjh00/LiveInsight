@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>场次不存在 · LiveInsight</title>
+<style>
+{% autoescape false %}{% include 'partials/_theme.css' %}{% endautoescape %}
+  .not-found-card { padding: 24px; }
+</style>
+</head>
+<body>
+{% set active_nav = '' %}
+{% set nav_session_id = '' %}
+<header class="app-header">
+  <div class="brand"><strong>LiveInsight</strong><span class="badge">直播评论洞察</span></div>
+  {% include 'partials/_nav.html' %}
+</header>
+<main class="app-main">
+  <div class="card not-found-card">
+    <h1>{{ error_title }}</h1>
+    <p>{{ error_message }}</p>
+    <p><a class="btn" href="/">前往场次与数据</a></p>
+  </div>
+</main>
+</body>
+</html>

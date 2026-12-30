@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>录屏评论提取 · LiveInsight</title>
+<style>
+{% autoescape false %}{% include 'partials/_theme.css' %}{% endautoescape %}
+
+  .app-main { max-width: 1060px; }
+  .back-link { display: inline-block; margin-bottom: 8px; font-size: 13px; }
+  .warnings {
+    margin: 0 0 16px;
+    padding: 10px 14px;
+    border: 1px solid #faecd8;
+    border-radius: 4px;
+    background: #fdf6ec;
+    color: #b88230;
+    font-size: 13px;
+  }
+  .warnings p { margin: 4px 0; }
+  .card {
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    border: 1px solid #ebeef5;
+    border-radius: 6px;
+    background: #fff;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 15px; }
+  .step-title { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: #303133; margin: 0 0 10px; }
+  .step-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: #409eff; color: #fff; font-size: 12px;
+  }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; margin-bottom: 4px; font-weight: 600; font-size: 13px; color: #303133; }
+  .field small { display: block; margin-top: 4px; color: #909399; font-size: 12px; }
+  .file-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .video-meta { color: #606266; font-size: 13px; }
+  .preset-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 10px; }
+  .btn-secondary {
+    padding: 6px 12px; border: 1px solid #dcdfe6; border-radius: 4px;
+    background: #fff; color: #606266; cursor: pointer; font-family: inherit; font-size: 13px;
+  }
+  .btn-secondary:hover { color: #409eff; border-color: #c6e2ff; background: #ecf5ff; }
+  .btn-primary {
+    padding: 9px 18px; border: 1px solid #409eff; border-radius: 4px;
+    color: #fff; background: #409eff; cursor: pointer; font-family: inherit; font-size: 14px;
+  }
+  .btn-primary:hover { background: #66b1ff; border-color: #66b1ff; }
+  .btn-primary:disabled { cursor: not-allowed; opacity: 0.55; }
+  .btn-success {
+    padding: 9px 18px; border: 1px solid #67c23a; border-radius: 4px;
+    color: #fff; background: #67c23a; cursor: pointer; font-family: inherit; font-size: 14px;
+  }
+  .btn-success:disabled { cursor: not-allowed; opacity: 0.55; }
+  .hidden { display: none !important; }
+  .status { color: #909399; font-size: 13px; }
+  .error-text { color: #f56c6c; font-size: 13px; margin-top: 8px; white-space: pre-wrap; }
+  .region-wrap {
+    position: relative; display: inline-block; max-width: 100%;
+    border: 1px solid #dcdfe6; border-radius: 4px; overflow: hidden;
+    background: #1e1e1e; line-height: 0; touch-action: none; cursor: crosshair;
+  }
+  #frame-canvas { max-width: 100%; height: auto; display: block; user-select: none; }
+  #region-box {
+    position: absolute; border: 2px solid #409eff;
+    background: rgba(64, 158, 255, 0.16);
+    box-sizing: border-box; pointer-events: none;
+  }
+  #region-box::after {
+    content: "评论区选区"; position: absolute; top: -20px; left: -2px;
+    background: #409eff; color: #fff; font-size: 11px; line-height: 18px;
+    padding: 0 5px; border-radius: 2px; white-space: nowrap;
+  }
+  .region-info { color: #606266; font-size: 12px; margin-top: 6px; }
+  .advanced { margin-top: 10px; }
+  .advanced summary { cursor: pointer; font-size: 13px; color: #606266; }
+  .preview-summary { font-size: 13px; color: #606266; margin: 0 0 8px; }
+  .preview-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .preview-list { max-height: 340px; overflow-y: auto; border: 1px solid #ebeef5; border-radius: 4px; }
+  .preview-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border-bottom: 1px solid #f2f6fc; }
+  .preview-item:last-child { border-bottom: 0; }
+  .preview-item input { margin-top: 3px; }
+  .preview-author { font-size: 14px; color: #409eff; font-weight: 600; white-space: nowrap; }
+  .preview-author-unknown {
+    color: #909399; font-weight: 400; font-style: normal;
+    background: #f4f4f5; border-radius: 3px; padding: 1px 6px;
+  }
+  .preview-text { flex: 1; font-size: 14px; color: #303133; word-break: break-all; }
+  .preview-meta { color: #909399; font-size: 12px; white-space: nowrap; }
+  .preview-reason {
+    font-size: 12px; color: #b88230; background: #fdf6ec;
+    border: 1px solid #faecd8; border-radius: 3px; padding: 0 6px; white-space: nowrap;
+  }
+  #filtered-panel {
+    margin-top: 10px; border: 1px solid #faecd8; border-radius: 4px; background: #fdfaf3;
+  }
+  #filtered-panel > summary {
+    cursor: pointer; padding: 9px 12px; font-size: 13px; color: #b88230; font-weight: 600;
+    user-select: none;
+  }
+  .filtered-toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 4px 12px 8px; font-size: 13px; color: #909399; flex-wrap: wrap;
+  }
+  #filtered-list { max-height: 280px; overflow-y: auto; border-top: 1px solid #faecd8; }
+  #filtered-list .preview-item { background: #fdfaf3; }
+  .filtered-empty { padding: 10px 12px; font-size: 13px; color: #909399; }
+  .result-box {
+    margin-top: 12px; padding: 12px 14px; border-radius: 4px; font-size: 13px;
+    border: 1px solid #e1f3d8; background: #f0f9eb; color: #3c763d;
+  }
+  .result-box a { color: #409eff; margin-right: 12px; }
+  @media (max-width: 640px) {
+    .preview-item { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body data-session-id="{{ session_id }}">
+
+<header class="app-header">
+  <div class="brand"><strong>LiveInsight</strong><span class="badge">直播评论洞察</span></div>
+  {% set active_nav = 'home' %}
+  {% set nav_session_id = session_id %}
+  {% include 'partials/_nav.html' %}
+</header>
+
+<main class="app-main">
+<header class="page-header">
+  <div>
+    <a class="back-link" href="/?session_id={{ session_id }}">返回场次与数据</a>
+    <h1>录屏评论提取</h1>
+    <p class="page-subtitle">上传直播录屏，在画面上框选评论区，先用本地 OCR 识别并预览，确认后导入当前场次。</p>
+  </div>
+</header>
+
+<div class="warnings">
+  <p>识别结果可能存在误差，导入前请务必核对预览并勾选需要的评论；本页不承诺识别准确率。</p>
+  <p>识别由本地 RapidOCR（光学字符识别，把画面文字转成文本）完成，不上传外部识别服务；仅处理你有权使用的录屏。</p>
+</div>
+
+<section class="card">
+  <h2 class="step-title"><span class="step-num">1</span>选择录屏视频</h2>
+  <div class="field">
+    <div class="file-row">
+      <input id="video-file" type="file" name="video" accept=".mp4,.mov,.flv,.mkv,.webm,video/*">
+      <span id="video-meta" class="video-meta">支持 mp4 / mov / flv / mkv / webm，单文件 ≤ {{ max_size_mb }}MB、时长 ≤ {{ max_duration_min }} 分钟</span>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="region-card">
+  <h2 class="step-title"><span class="step-num">2</span>在画面上框选评论区</h2>
+  <p class="hint" style="margin:0 0 8px;color:#909399;font-size:13px;">选好视频后显示首帧画面；可直接用下方预设，或按住鼠标在画面上拖动调整评论区。</p>
+  <div class="preset-row">
+    <button type="button" class="btn-secondary" id="preset-douyin-right" onclick="applyPreset('douyin-right')">抖音右侧评论区</button>
+    <button type="button" class="btn-secondary" id="preset-full" onclick="applyPreset('full')">整屏识别</button>
+  </div>
+  <div id="region-wrap" class="region-wrap" style="display:none;">
+    <canvas id="frame-canvas"></canvas>
+    <div id="region-box" class="hidden"></div>
+  </div>
+  <div id="region-empty" class="hint">还没有选择视频。</div>
+  <div id="region-info" class="region-info"></div>
+  <input id="region-x" type="hidden" name="region_x" value="0">
+  <input id="region-y" type="hidden" name="region_y" value="0">
+  <input id="region-w" type="hidden" name="region_w" value="0">
+  <input id="region-h" type="hidden" name="region_h" value="0">
+  <video id="video-el" playsinline muted preload="metadata" style="display:none;"></video>
+</section>
+
+<section class="card">
+  <h2 class="step-title"><span class="step-num">3</span>时间与提取</h2>
+  <div class="field">
+    <label for="start-time-local">录制开始时间（可选，默认当前时间）</label>
+    <input id="start-time-local" type="datetime-local">
+    <small>用于给识别出的评论标记时间；不知道具体开始时间时保持默认即可。</small>
+  </div>
+  <input id="start-time" type="hidden" name="start_time" value="{{ now_ts }}">
+  <details id="advanced-settings" class="advanced">
+    <summary>高级设置（默认即可）</summary>
+    <div class="field" style="margin-top:10px;max-width:240px;">
+      <label for="target-fps">抽帧密度（帧/秒）</label>
+      <input id="target-fps" type="number" step="0.1" name="target_fps" value="2.0" min="0.5" max="10">
+      <small>默认每秒抽取 2 帧画面做识别；越高越慢。</small>
+    </div>
+  </details>
+  <div class="actions" style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <button type="button" class="btn-primary" id="submit-btn" onclick="submitPreview()">开始提取评论</button>
+    <span id="status" class="status" role="status" aria-live="polite"></span>
+  </div>
+  <div id="page-error" class="error-text" role="alert"></div>
+</section>
+
+<section id="preview-section" class="card hidden">
+  <h2 class="step-title"><span class="step-num">4</span>核对识别结果并确认导入</h2>
+  <p id="preview-summary" class="preview-summary"></p>
+  <div class="preview-toolbar">
+    <label style="font-size:13px;color:#606266;display:flex;align-items:center;gap:6px;">
+      <input type="checkbox" id="select-all" checked onchange="toggleAll(this.checked)"> 全选 / 取消全选
+    </label>
+    <span id="selected-count" class="status"></span>
+  </div>
+  <div id="preview-list" class="preview-list"></div>
+  <details id="filtered-panel" class="hidden">
+    <summary id="filtered-panel-title">已自动过滤 0 条（默认不导入，展开可核对并勾选恢复）</summary>
+    <div class="filtered-toolbar">
+      <label style="display:flex;align-items:center;gap:6px;">
+        <input type="checkbox" id="toggleAllFiltered" onchange="toggleAllFiltered(this.checked)"> 全选 / 取消全选过滤项
+      </label>
+      <span>这些条目疑似等级数字、界面文字或系统提示（如「来了」「点赞了」），也可能是被误判的真实评论；勾选后可一并导入。</span>
+    </div>
+    <div id="filtered-list"></div>
+  </details>
+  <div class="actions" style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <button type="button" class="btn-success" id="confirm-btn" onclick="confirmImport()">确认导入选中评论</button>
+    <span id="confirm-status" class="status" role="status" aria-live="polite"></span>
+  </div>
+</section>
+
+<div id="success-box" class="result-box hidden" role="status"></div>
+
+</main>
+
+<script>
+const SESSION_ID = {{ session_id|tojson }};
+const BOOT_TOKEN = {{ token|tojson }};
+const MAX_SIZE_BYTES = {{ max_size_mb }} * 1024 * 1024;
+const MAX_DURATION_SEC = {{ max_duration_min }} * 60;
+const ALLOWED_EXTS = ['.mp4', '.mov', '.flv', '.mkv', '.webm'];
+const PREVIEW_URL = {{ ('/s/' ~ session_id ~ '/video-import/preview')|tojson }};
+const CONFIRM_URL = {{ ('/s/' ~ session_id ~ '/video-import/confirm')|tojson }};
+
+let selectedFile = null;
+let objectUrl = null;
+let naturalW = 0;
+let naturalH = 0;
+let currentRegion = {x: 0, y: 0, w: 0, h: 0};
+let previewId = null;
+let previewItems = [];
+let dragStart = null;
+let dragging = false;
+
+const $ = (id) => document.getElementById(id);
+
+function showError(msg) {
+  const el = $('page-error');
+  if (el) el.textContent = msg || '';
+}
+function setStatus(msg) {
+  const el = $('status');
+  if (el) el.textContent = msg || '';
+}
+
+function initDefaultDateTime() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const local = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate())
+    + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+  const inp = $('start-time-local');
+  if (inp && !inp.value) inp.value = local;
+}
+
+function regionToHidden() {
+  $('region-x').value = Math.round(currentRegion.x);
+  $('region-y').value = Math.round(currentRegion.y);
+  $('region-w').value = Math.round(currentRegion.w);
+  $('region-h').value = Math.round(currentRegion.h);
+  const info = $('region-info');
+  if (info && naturalW > 0) {
+    info.textContent = '已选评论区：x=' + Math.round(currentRegion.x)
+      + '，y=' + Math.round(currentRegion.y)
+      + '，宽=' + Math.round(currentRegion.w)
+      + '，高=' + Math.round(currentRegion.h) + '（自动换算，无需手填）';
+  }
+}
+
+function renderRegionBox() {
+  const box = $('region-box');
+  if (!box || naturalW <= 0 || naturalH <= 0) return;
+  if (currentRegion.w <= 0 || currentRegion.h <= 0) {
+    box.classList.add('hidden');
+    return;
+  }
+  box.classList.remove('hidden');
+  box.style.left = (currentRegion.x / naturalW * 100) + '%';
+  box.style.top = (currentRegion.y / naturalH * 100) + '%';
+  box.style.width = (currentRegion.w / naturalW * 100) + '%';
+  box.style.height = (currentRegion.h / naturalH * 100) + '%';
+}
+
+function setRegion(x, y, w, h) {
+  if (naturalW <= 0 || naturalH <= 0) return;
+  x = Math.max(0, Math.min(naturalW - 2, Math.round(x)));
+  y = Math.max(0, Math.min(naturalH - 2, Math.round(y)));
+  w = Math.max(2, Math.min(naturalW - x, Math.round(w)));
+  h = Math.max(2, Math.min(naturalH - y, Math.round(h)));
+  currentRegion = {x, y, w, h};
+  regionToHidden();
+  renderRegionBox();
+}
+
+function applyPreset(name) {
+  if (naturalW <= 0 || naturalH <= 0) {
+    showError('请先选择一个可读取的视频文件。');
+    return;
+  }
+  if (name === 'full') {
+    setRegion(0, 0, naturalW, naturalH);
+  } else {
+    setRegion(naturalW * 0.60, naturalH * 0.05, naturalW * 0.40, naturalH * 0.90);
+  }
+  showError('');
+}
+
+function resetPreview() {
+  previewId = null;
+  previewItems = [];
+  $('preview-section').classList.add('hidden');
+  $('success-box').classList.add('hidden');
+  $('preview-list').innerHTML = '';
+  $('filtered-list').innerHTML = '';
+  $('filtered-panel').classList.add('hidden');
+  $('toggleAllFiltered').checked = false;
+  $('confirm-status').textContent = '';
+  $('confirm-btn').disabled = false;
+}
+
+function onFileChange() {
+  resetPreview();
+  showError('');
+  setStatus('');
+  const file = $('video-file').files && $('video-file').files[0];
+  const wrap = $('region-wrap');
+  const empty = $('region-empty');
+  if (!file) {
+    selectedFile = null;
+    wrap.style.display = 'none';
+    empty.style.display = '';
+    $('submit-btn').disabled = true;
+    return;
+  }
+  const ext = ('.' + (file.name.split('.').pop() || '')).toLowerCase();
+  if (!ALLOWED_EXTS.includes(ext)) {
+    showError('不支持的视频格式，仅支持 ' + ALLOWED_EXTS.join('、'));
+    selectedFile = null;
+    wrap.style.display = 'none';
+    empty.style.display = '';
+    $('submit-btn').disabled = true;
+    return;
+  }
+  if (file.size > MAX_SIZE_BYTES) {
+    showError('视频超过 {{ max_size_mb }}MB 上限，请换一段更短的录屏。');
+    selectedFile = null;
+    wrap.style.display = 'none';
+    empty.style.display = '';
+    $('submit-btn').disabled = true;
+    return;
+  }
+  selectedFile = file;
+  $('video-meta').textContent = file.name + ' · ' + (file.size / 1024 / 1024).toFixed(1) + 'MB';
+  if (objectUrl) URL.revokeObjectURL(objectUrl);
+  objectUrl = URL.createObjectURL(file);
+  const video = $('video-el');
+  video.src = objectUrl;
+  video.load();
+  setStatus('读取视频画面中…');
+  $('submit-btn').disabled = true;
+}
+
+function captureFrame() {
+  const video = $('video-el');
+  if (!video.videoWidth || !video.videoHeight) return;
+  naturalW = video.videoWidth;
+  naturalH = video.videoHeight;
+  const canvas = $('frame-canvas');
+  canvas.width = naturalW;
+  canvas.height = naturalH;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, naturalW, naturalH);
+  $('region-wrap').style.display = 'inline-block';
+  $('region-empty').style.display = 'none';
+  $('video-meta').textContent = selectedFile.name + ' · ' + (selectedFile.size / 1024 / 1024).toFixed(1)
+    + 'MB · ' + naturalW + '×' + naturalH + ' · ' + Math.round($('video-el').duration || 0) + ' 秒';
+  applyPreset('douyin-right');
+  $('submit-btn').disabled = false;
+  setStatus('视频已就绪，确认评论区后点击「开始提取评论」。');
+}
+
+function initVideoEvents() {
+  const video = $('video-el');
+  video.addEventListener('loadedmetadata', function () {
+    if (video.duration && video.duration > MAX_DURATION_SEC) {
+      showError('视频时长超过 {{ max_duration_min }} 分钟上限，请剪短后重试。');
+      selectedFile = null;
+      $('region-wrap').style.display = 'none';
+      $('region-empty').style.display = '';
+      $('submit-btn').disabled = true;
+      setStatus('');
+      return;
+    }
+    // 跳到 0.1s 处可避免部分编码首帧黑屏
+    try { video.currentTime = Math.min(0.1, Math.max(0, (video.duration || 0) / 2)); } catch (e) {}
+  });
+  video.addEventListener('seeked', function () {
+    if (selectedFile) captureFrame();
+  });
+  video.addEventListener('loadeddata', function () {
+    if (selectedFile && naturalW <= 0) captureFrame();
+  });
+  video.addEventListener('error', function () {
+    showError('浏览器无法预览该视频（可能是编码不受支持）。请将录屏转为 H.264 MP4 或 WebM 格式后重试。');
+    setStatus('');
+    selectedFile = null;
+    naturalW = 0;
+    naturalH = 0;
+    $('region-wrap').style.display = 'none';
+    $('region-empty').style.display = '';
+    $('submit-btn').disabled = true;
+  });
+}
+
+function pointerToNatural(evt) {
+  const canvas = $('frame-canvas');
+  const rect = canvas.getBoundingClientRect();
+  const x = (evt.clientX - rect.left) * (naturalW / rect.width);
+  const y = (evt.clientY - rect.top) * (naturalH / rect.height);
+  return {
+    x: Math.max(0, Math.min(naturalW, x)),
+    y: Math.max(0, Math.min(naturalH, y)),
+  };
+}
+
+function initRegionDrag() {
+  const wrap = $('region-wrap');
+  wrap.addEventListener('pointerdown', function (evt) {
+    if (!selectedFile || naturalW <= 0) return;
+    evt.preventDefault();
+    const p = pointerToNatural(evt);
+    dragStart = p;
+    dragging = true;
+    try { wrap.setPointerCapture(evt.pointerId); } catch (e) {}
+    setRegion(p.x, p.y, 2, 2);
+  });
+  wrap.addEventListener('pointermove', function (evt) {
+    if (!dragging || !dragStart) return;
+    const p = pointerToNatural(evt);
+    const x = Math.min(dragStart.x, p.x);
+    const y = Math.min(dragStart.y, p.y);
+    const w = Math.abs(p.x - dragStart.x);
+    const h = Math.abs(p.y - dragStart.y);
+    setRegion(x, y, Math.max(2, w), Math.max(2, h));
+  });
+  wrap.addEventListener('pointerup', function () {
+    dragging = false;
+    dragStart = null;
+  });
+  wrap.addEventListener('pointercancel', function () {
+    dragging = false;
+    dragStart = null;
+  });
+}
+
+function hidePreview() {
+  $('preview-section').classList.add('hidden');
+}
+
+const FILTER_REASON_LABELS = {
+  entry_message: '入场消息',
+  like_message: '点赞消息',
+  share_message: '分享直播',
+  join_message: '加入直播间',
+  gift_message: '礼物/灯牌',
+  follow_message: '关注消息',
+  suspect_badge_number: '疑似等级数字',
+  username_only_fragment: '仅识别到用户名',
+  ocr_digit_artifact: '疑似OCR多识别的数字'
+};
+
+function authorChip(it) {
+  const rawAuthor = String(it.author_name || '').trim();
+  const authorEl = document.createElement('span');
+  if (rawAuthor) {
+    authorEl.className = 'preview-author';
+    authorEl.textContent = rawAuthor;
+  } else {
+    // 统一占位：后端无法关联到用户名时，前端始终显示灰色「未识别用户」标签
+    authorEl.className = 'preview-author preview-author-unknown';
+    authorEl.textContent = it.author_display || '未识别用户';
+  }
+  return authorEl;
+}
+
+function metaText(it) {
+  const conf = Math.round((Number(it.confidence) || 0) * 100);
+  const rel = Number(it.timestamp_sec || 0);
+  return '置信度 ' + conf + '% · +' + rel.toFixed(1) + 's';
+}
+
+function buildPreviewRow(it, checked) {
+  const row = document.createElement('label');
+  row.className = 'preview-item';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.className = 'preview-check';
+  cb.value = String(it.index);
+  cb.checked = checked;
+  cb.addEventListener('change', updateSelectedCount);
+  row.appendChild(cb);
+  row.appendChild(authorChip(it));
+  const txt = document.createElement('span');
+  txt.className = 'preview-text';
+  txt.textContent = it.content || it.text;
+  row.appendChild(txt);
+  if (it.filtered && it.filter_reason) {
+    const reason = document.createElement('span');
+    reason.className = 'preview-reason';
+    reason.textContent = FILTER_REASON_LABELS[it.filter_reason] || it.filter_reason;
+    row.appendChild(reason);
+  }
+  const meta = document.createElement('span');
+  meta.className = 'preview-meta';
+  meta.textContent = metaText(it);
+  row.appendChild(meta);
+  return row;
+}
+
+function renderPreview(data) {
+  previewId = data.preview_id;
+  previewItems = data.items || [];
+  const list = $('preview-list');
+  const filteredList = $('filtered-list');
+  const panel = $('filtered-panel');
+  list.innerHTML = '';
+  filteredList.innerHTML = '';
+  $('success-box').classList.add('hidden');
+  $('confirm-btn').disabled = previewItems.length === 0;
+  $('confirm-status').textContent = '';
+  $('select-all').checked = true;
+  $('toggleAllFiltered').checked = false;
+
+  const keptItems = previewItems.filter(function (it) { return it.filtered !== true; });
+  const filteredItems = previewItems.filter(function (it) { return it.filtered === true; });
+  const keptCount = (typeof data.kept_count === 'number') ? data.kept_count : keptItems.length;
+  const filteredItemCount = (typeof data.filtered_item_count === 'number')
+    ? data.filtered_item_count : filteredItems.length;
+
+  const summary = $('preview-summary');
+  let text = '识别到 ' + keptCount + ' 条正常候选、' + filteredItemCount
+    + ' 条可恢复过滤项（原始识别行 ' + (data.raw_text_count || 0)
+    + ' 条，过滤等级数字/界面/系统提示 ' + (data.filtered_count || 0)
+    + ' 条，合并多行 ' + (data.merged_line_count || 0)
+    + ' 条，跨帧去重移除 ' + (data.dedup_removed || 0)
+    + ' 条，共抽帧 ' + (data.total_frames || 0) + ' 帧）。';
+  if (previewItems.length === 0) {
+    text += ' 没有识别到可用评论，请调整选区或换一段更清晰的录屏。';
+  } else {
+    text += ' 正常候选默认勾选；过滤项默认不导入，可在下方折叠区核对后手动勾选恢复。';
+  }
+  summary.textContent = text;
+
+  keptItems.forEach(function (it) {
+    list.appendChild(buildPreviewRow(it, true));
+  });
+
+  if (filteredItems.length > 0) {
+    $('filtered-panel-title').textContent = '已自动过滤 ' + filteredItems.length
+      + ' 条（默认不导入，展开可核对并勾选恢复）';
+    filteredItems.forEach(function (it) {
+      filteredList.appendChild(buildPreviewRow(it, false));
+    });
+    panel.classList.remove('hidden');
+  } else {
+    panel.classList.add('hidden');
+  }
+  updateSelectedCount();
+  $('preview-section').classList.remove('hidden');
+  $('preview-section').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+function updateSelectedCount() {
+  const checks = document.querySelectorAll('.preview-check');
+  let n = 0;
+  checks.forEach(function (c) { if (c.checked) n += 1; });
+  $('selected-count').textContent = '已选 ' + n + ' / ' + checks.length + ' 条';
+}
+
+function toggleAll(checked) {
+  // 主全选只作用于正常候选，不联动折叠区的过滤恢复项
+  document.querySelectorAll('#preview-list .preview-check').forEach(function (c) {
+    c.checked = checked;
+  });
+  updateSelectedCount();
+}
+
+function toggleAllFiltered(checked) {
+  // 过滤区独立全选/取消，不影响正常候选列表
+  document.querySelectorAll('#filtered-list .preview-check').forEach(function (c) {
+    c.checked = checked;
+  });
+  updateSelectedCount();
+}
+
+function submitPreview() {
+  if (!selectedFile) {
+    showError('请先选择一个录屏视频文件。');
+    return;
+  }
+  if (currentRegion.w <= 0 || currentRegion.h <= 0) {
+    applyPreset('douyin-right');
+  }
+  const fps = parseFloat($('target-fps').value || '2.0');
+  if (!(fps >= 0.5 && fps <= 10)) {
+    showError('抽帧密度需在 0.5 到 10 之间。');
+    return;
+  }
+  const localVal = $('start-time-local').value;
+  let startTs = Math.floor(Date.now() / 1000);
+  if (localVal) {
+    const ms = new Date(localVal).getTime();
+    if (!isNaN(ms)) startTs = Math.floor(ms / 1000);
+  }
+  $('start-time').value = String(startTs);
+
+  showError('');
+  resetPreview();
+  const btn = $('submit-btn');
+  btn.disabled = true;
+  setStatus('正在上传视频…');
+
+  const fd = new FormData();
+  fd.append('video', selectedFile, selectedFile.name);
+  fd.append('start_time', String(startTs));
+  fd.append('region_x', String(currentRegion.x));
+  fd.append('region_y', String(currentRegion.y));
+  fd.append('region_w', String(currentRegion.w));
+  fd.append('region_h', String(currentRegion.h));
+  fd.append('target_fps', String(fps));
+
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', PREVIEW_URL, true);
+  xhr.setRequestHeader('X-Session-Token', BOOT_TOKEN);
+  xhr.upload.onprogress = function (e) {
+    if (e.lengthComputable) {
+      const pct = Math.round(e.loaded / e.total * 100);
+      setStatus('上传中 ' + pct + '%…');
+    }
+  };
+  xhr.upload.onload = function () {
+    setStatus('上传完成，正在本地识别评论，请稍候…');
+  };
+  xhr.onerror = function () {
+    btn.disabled = false;
+    setStatus('');
+    showError('上传失败：网络异常，请检查服务是否在运行。');
+  };
+  xhr.onload = function () {
+    let data = {};
+    try { data = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+    if (xhr.status === 200 && data.code === 'OK') {
+      setStatus('识别完成，请在下方核对后确认导入。');
+      btn.disabled = false;
+      renderPreview(data);
+    } else if (xhr.status === 403) {
+      btn.disabled = false;
+      setStatus('');
+      showError('启动令牌校验失败（403），请刷新页面后重试。');
+    } else {
+      btn.disabled = false;
+      setStatus('');
+      showError(data.message || ('提取失败：HTTP ' + xhr.status));
+    }
+  };
+  xhr.send(fd);
+}
+
+function confirmImport() {
+  if (!previewId) {
+    showError('请先提取评论并预览。');
+    return;
+  }
+  const indices = [];
+  document.querySelectorAll('.preview-check:checked').forEach(function (c) {
+    indices.push(parseInt(c.value, 10));
+  });
+  if (indices.length === 0) {
+    showError('请至少勾选一条评论再确认导入。');
+    return;
+  }
+  showError('');
+  const btn = $('confirm-btn');
+  btn.disabled = true;
+  $('confirm-status').textContent = '正在导入当前场次…';
+  fetch(CONFIRM_URL, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-Session-Token': BOOT_TOKEN},
+    body: JSON.stringify({preview_id: previewId, selected_indices: indices}),
+  }).then(async function (resp) {
+    let data = {};
+    try { data = await resp.json(); } catch (e) {}
+    if (resp.ok && data.code === 'OK') {
+      previewId = null;
+      $('confirm-status').textContent = '';
+      const box = $('success-box');
+      box.innerHTML = '';
+      const p = document.createElement('div');
+      p.textContent = '导入完成：已导入 ' + data.imported_count + ' 条评论（批次 ' + data.batch_id + '）。';
+      box.appendChild(p);
+      const links = document.createElement('div');
+      links.style.marginTop = '8px';
+      const a1 = document.createElement('a');
+      a1.href = '/data?session_id=' + encodeURIComponent(SESSION_ID);
+      a1.textContent = '返回场次数据';
+      const a2 = document.createElement('a');
+      a2.href = '/analysis?session_id=' + encodeURIComponent(SESSION_ID);
+      a2.textContent = '前往分析工作台';
+      const reset = document.createElement('button');
+      reset.type = 'button';
+      reset.className = 'btn-secondary';
+      reset.textContent = '继续提取另一个录屏';
+      reset.onclick = function () { window.location.reload(); };
+      links.appendChild(a1);
+      links.appendChild(a2);
+      links.appendChild(reset);
+      box.appendChild(links);
+      box.classList.remove('hidden');
+      $('preview-section').classList.add('hidden');
+      box.scrollIntoView({behavior: 'smooth', block: 'center'});
+    } else {
+      btn.disabled = false;
+      $('confirm-status').textContent = '';
+      showError(data.message || ('导入失败：HTTP ' + resp.status));
+    }
+  }).catch(function () {
+    btn.disabled = false;
+    $('confirm-status').textContent = '';
+    showError('导入失败：网络异常，请稍后重试。');
+  });
+}
+
+initDefaultDateTime();
+initVideoEvents();
+initRegionDrag();
+$('video-file').addEventListener('change', onFileChange);
+$('submit-btn').disabled = true;
+setStatus('请先选择一段录屏视频。');
+</script>
+</body>
+</html>

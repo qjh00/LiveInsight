@@ -1,0 +1,460 @@
+{# DEV-37 R-37-05/06：分析工作台。
+   新增：场次选择器 + 当前场次重命名；从旧详情页迁入热词 TOP / 情绪洞察 / 分享 / 行动项。
+   问答历史折叠由 _qa_panel.html / _qa_turn.html 实现（R-37-07）。 #}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LiveInsight 分析工作台</title>
+<style>
+{% autoescape false %}{% include 'partials/_theme.css' %}{% endautoescape %}
+
+  /* ========== 场次选择器 / 筛选条 ========== */
+  .session-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .session-picker-label { font-size: 13px; color: #606266; }
+  #session-select { min-width: 220px; }
+  .filter-bar {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px;
+    margin: 10px 0 8px; padding: 12px 16px;
+    background: #fff; border: 1px solid #ebeef5; border-radius: 6px;
+  }
+  .filter-bar label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #606266; }
+  /* DEV-46 R-46-01：平台/起/止/数据类型四个筛选控件统一尺寸与高度 */
+  .filter-control {
+    width: 160px; height: 36px; padding: 6px 10px;
+    font-size: 14px; line-height: 1.4;
+    color: #303133; background: #fff;
+    border: 1px solid #dcdfe6; border-radius: 4px;
+  }
+  .filter-actions { display: flex; align-items: center; gap: 8px; }
+  .filter-actions .btn { height: 36px; padding: 0 16px; }
+  .filter-error { color: #e6a23c; font-size: 12px; margin-bottom: 8px; }
+  .filter-hint { color: #e6a23c; font-size: 12px; margin-bottom: 10px; }
+
+  /* ========== 运行状态卡片 ========== */
+  .progress { margin-bottom: 16px; }
+  .progress.running { background: #fdf6ec; border-color: #faecd8; }
+  .progress.failed { background: #fef0f0; border-color: #fde2e2; }
+  .progress.succeeded { background: #f0f9eb; border-color: #e1f3d8; }
+  .progress.empty { background: #fafafa; border-color: #ebeef5; }
+  .progress.interrupted { background: #fdf6ec; border-color: #faecd8; }
+  .progress .run-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .progress .error-row { margin-top: 8px; }
+
+  /* ========== 主题卡片 ========== */
+  #themes-area { margin-bottom: 16px; }
+  #themes-area > h2 { font-size: 16px; font-weight: 600; color: #1f2d3d; margin: 0 0 12px; }
+  .theme-card {
+    border-left: 3px solid #409eff;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+  }
+  .theme-card:last-child { margin-bottom: 0; }
+  .theme-card.insufficient { border-left-color: #e6a23c; }
+  .theme-card h3 { margin: 0 0 6px; font-size: 15px; }
+  .theme-card .salience { font-size: 12px; color: #909399; margin-left: 8px; font-weight: 400; }
+  .theme-card .summary { color: #606266; margin: 6px 0; line-height: 1.7; }
+  .theme-card .stats { font-size: 12px; color: #909399; }
+  .ev-status-valid { color: #67c23a; }
+  .ev-status-insufficient { color: #e6a23c; }
+
+  /* ========== 覆盖声明 ========== */
+  .coverage {
+    background: #fff;
+    border: 1px solid #ebeef5;
+    border-radius: 6px;
+    padding: 12px 20px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: #606266;
+  }
+  .coverage strong { color: #303133; }
+  .coverage ul { margin: 6px 0 0; padding-left: 20px; }
+  .coverage li { margin: 2px 0; }
+
+  /* ========== 问答面板 ========== */
+  .qa-panel form { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 12px; }
+  .qa-panel textarea { flex: 1; min-width: 0; }
+  .qa-turn { padding: 12px 16px; margin-bottom: 12px; }
+  .qa-turn:last-child { margin-bottom: 0; }
+  .qa-turn-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; font-size: 13px; color: #606266; }
+  .qa-turn-head strong { color: #1f2d3d; }
+  .qa-status { margin-left: auto; font-size: 12px; color: #909399; }
+  .qa-question {
+    background: #f4f4f5;
+    border-radius: 4px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    color: #303133;
+  }
+  .qa-answer {
+    border-left: 2px solid #ebeef5;
+    padding-left: 12px;
+    margin: 8px 0;
+    color: #303133;
+    line-height: 1.7;
+  }
+  .qa-answer .stats { font-size: 12px; color: #909399; margin-top: 4px; }
+  .qa-cites { font-size: 12px; color: #909399; margin: 4px 0 0; padding-left: 18px; }
+  .qa-cites .cite-invalid { color: #f56c6c; }
+  .qa-cites li { margin: 4px 0; }
+  .cite-content, .evidence-content {
+    display: block; margin-top: 2px; color: #303133; font-size: 13px;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .cite-author, .evidence-author { color: #606266; margin-left: 6px; }
+  .cite-time, .evidence-time { color: #c0c4cc; margin-left: 6px; }
+  .cite-unavailable, .evidence-unavailable { color: #e6a23c; margin-left: 6px; }
+
+  /* ========== 主题证据原文（DEV-41 R-41-03） ========== */
+  .theme-evidence { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #ebeef5; }
+  .theme-evidence-title { font-size: 12px; color: #909399; margin-bottom: 4px; }
+  .theme-evidence-list { margin: 0; padding-left: 18px; font-size: 12px; color: #606266; }
+  .theme-evidence-item { margin: 4px 0; }
+  .qa-note { color: #e6a23c; font-size: 12px; margin: 4px 0; }
+  .qa-empty { color: #909399; font-size: 13px; text-align: center; padding: 16px; margin: 0; }
+  .qa-error {
+    background: #fef0f0;
+    border: 1px solid #fde2e2;
+    border-radius: 4px;
+    padding: 8px 12px;
+    margin: 8px 0;
+    color: #f56c6c;
+    font-size: 13px;
+  }
+
+  /* ========== 问答历史折叠（DEV-37 R-37-07） ========== */
+  .qa-turn-old { padding: 8px 16px; }
+  .qa-turn-summary {
+    cursor: pointer; color: #606266; font-size: 13px;
+    list-style: none; word-break: break-word;
+  }
+  .qa-turn-summary::-webkit-details-marker { display: none; }
+  .qa-turn-old[open] .qa-turn-summary { margin-bottom: 8px; color: #1f2d3d; }
+
+  /* ========== 运行控制区 ========== */
+  #run-control { margin-bottom: 16px; }
+
+  /* ========== 热词 + 情绪洞察（从旧详情页迁入） ========== */
+  .insight-section { margin-bottom: 16px; }
+  .insight-section:last-child { margin-bottom: 0; }
+  .insight-label { font-size: 12px; color: #909399; margin-bottom: 6px; }
+  .insight-summary { font-size: 14px; color: #606266; line-height: 1.7; }
+  .insight-highlights { font-size: 13px; color: #606266; margin-top: 6px; }
+  .insight-highlights strong { color: #303133; }
+  .insight-highlights span { margin-right: 10px; }
+  .insight-meta { font-size: 12px; color: #c0c4cc; margin-top: 6px; }
+  .hotword-cloud { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hw-item {
+    background: #f4f4f5; padding: 2px 10px; border-radius: 12px;
+    font-size: 13px; color: #606266; transition: background 0.15s, color 0.15s;
+  }
+  .hw-item:hover { background: #ecf5ff; color: #409eff; }
+  .hw-count { color: #909399; font-size: 12px; margin-left: 4px; }
+  .user-friendly-error {
+    background: #fdf6ec; border: 1px solid #faecd8; border-radius: 4px;
+    padding: 8px 12px; color: #e6a23c; font-size: 13px;
+  }
+  .internal-error { display: none; }
+
+  /* ========== 分享面板（从旧详情页迁入） ========== */
+  .share-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .share-url-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .share-url-row input { flex: 1; min-width: 0; background: #fafafa; }
+  .share-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .spinner { font-size: 12px; color: #409eff; margin-top: 6px; }
+
+  /* ========== 行动项（从旧详情页迁入） ========== */
+  .action-header { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; }
+  .action-header .action-title { font-weight: 600; color: #1f2d3d; font-size: 15px; }
+  .action-header .action-stats { font-size: 12px; color: #909399; }
+  .action-form { background: #fafafa; border: 1px solid #ebeef5; border-radius: 4px; padding: 10px 12px; margin-bottom: 12px; }
+  .action-form-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .action-form-row input[name=title] { flex: 1; min-width: 200px; }
+  .action-form-row input[name=owner] { width: 110px; }
+  .action-form-note { margin-top: 6px; }
+  .action-form-note input { width: 100%; }
+  .action-item { border-bottom: 1px solid #f2f6fc; padding: 10px 0; }
+  .action-item:last-child { border-bottom: none; }
+  .action-item-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .action-item-title { font-weight: 600; font-size: 13px; color: #303133; flex: 1; min-width: 120px; }
+  .action-item-owner { font-size: 12px; color: #909399; white-space: nowrap; }
+  .action-btns { display: flex; gap: 4px; align-items: center; }
+  .btn.danger-ghost { background: #fef0f0; color: #f56c6c; border: 1px solid #fde2e2; padding: 4px 10px; font-size: 12px; }
+  .btn.danger-ghost:hover:not(:disabled) { background: #fde2e2; border-color: #fde2e2; }
+  .action-note { font-size: 12px; color: #909399; margin-top: 4px; padding-left: 8px; border-left: 2px solid #ebeef5; }
+  .action-meta { font-size: 12px; color: #c0c4cc; margin-top: 4px; }
+  .status-done { background: #f0f9eb; color: #67c23a; }
+
+  /* ========== 响应式 ========== */
+  @media (max-width: 640px) {
+    .qa-panel form { flex-direction: column; }
+    .qa-panel textarea { width: 100%; }
+    #session-select { min-width: 100%; }
+  }
+</style>
+<script src="https://unpkg.com/htmx.org@1.9.12"></script>
+</head>
+<body hx-headers='{"X-Session-Token": "{{ token }}"}' data-session-id="{{ session_id }}">
+{% set active_nav = 'analysis' %}
+{% set nav_session_id = session_id %}
+
+<header class="app-header">
+  <div class="brand"><strong>LiveInsight</strong><span class="badge">直播评论洞察</span></div>
+  {% include 'partials/_nav.html' %}
+</header>
+
+<main class="app-main">
+
+<div class="page-header">
+  <div>
+    <h1>分析工作台</h1>
+  </div>
+</div>
+
+{# DEV-41 R-41-06：统一筛选条（平台 / 创建时间 / 数据类型）；提交不带 session_id #}
+<form id="analysis-filter" method="get" action="/analysis" class="filter-bar">
+  <label>平台
+    <select name="platform" class="filter-control">
+      <option value="">全部平台</option>
+      {% for p in platform_options %}
+      <option value="{{ p.value }}"{% if filter_platform == p.value %} selected{% endif %}>{{ p.label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>创建时间（起）
+    <input type="date" name="date_from" class="filter-control" value="{{ filter_date_from }}">
+  </label>
+  <label>创建时间（止）
+    <input type="date" name="date_to" class="filter-control" value="{{ filter_date_to }}">
+  </label>
+  <label>数据类型
+    <select name="data_type" class="filter-control">
+      <option value="">全部类型</option>
+      {% for dt in data_type_options %}
+      <option value="{{ dt.value }}"{% if filter_data_type == dt.value %} selected{% endif %}>{{ dt.label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <div class="filter-actions">
+    <button class="btn" type="submit">筛选</button>
+    <a class="btn secondary" href="/analysis">重置</a>
+  </div>
+</form>
+{% if filter_error %}
+<div class="filter-error" role="alert">{{ filter_error }}</div>
+{% endif %}
+{% if current_mismatch %}
+<div class="filter-hint">当前场次不符合筛选条件，仅展示当前场次；修改筛选将切换到最近更新的匹配场次</div>
+{% endif %}
+
+{# SEC-004：本地/远端 notice（空态也保留口径） #}
+{% if model_external %}
+<div class="chip warn block" id="egress-notice">
+  数据外发说明：评论文本将发送至 {{ model_external_name }}（仅最小必要范围）
+</div>
+{% else %}
+<div class="chip block" id="local-notice">本地假模型演示模式 · 数据不出本机</div>
+{% endif %}
+
+{% if session %}
+<div class="page-header">
+  <div>
+    <div class="session-toolbar">
+      <label class="session-picker-label" for="session-select">当前场次</label>
+      <select id="session-select" name="session_id"
+              onchange="location.href='/analysis?session_id='+encodeURIComponent(this.value)">
+        {% for s in session_options %}
+        <option value="{{ s.session_id }}"{% if s.session_id == session_id %} selected{% endif %}>{{ s.name }}（{{ s.alias or s.session_id }}）· {{ s.platform_label }} · {{ s.primary_source_label }} · {{ s.created_date }}{% if s.current_not_in_filter %}（当前场次，不符合筛选）{% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="meta-tags">
+      <span class="meta-tag"><span class="tag-label">场次</span> {{ session_id }}</span>
+      <span class="meta-tag"><span class="tag-label">范围</span> {{ range_label }}</span>
+      <span class="meta-tag"><span class="tag-label">参与</span> {{ total_in_range }} 条</span>
+      {% if chunk_count %}<span class="meta-tag"><span class="tag-label">分块</span> {{ chunk_count }}</span>{% endif %}
+      <span class="meta-tag"><span class="tag-label">来源</span> {{ source_type }}</span>
+      {% if gap_count and gap_count > 0 %}<span class="meta-tag"><span class="tag-label">空档</span> {{ gap_count }}</span>{% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if not session %}
+  {% if filter_no_match %}
+  <div class="card" id="empty-state">
+    <h3>没有符合筛选条件的场次</h3>
+    <p class="hint">请调整筛选条件，或重置后查看全部场次。</p>
+    <a class="btn" href="/analysis">重置筛选</a>
+  </div>
+  {% else %}
+  <div class="card" id="empty-state">
+    <h3>还没有场次</h3>
+    <p class="hint">请先到「场次与数据」新建场次或上传评论文件，再回到这里做主题分析与问答。</p>
+    <a class="btn" href="/">前往场次与数据</a>
+  </div>
+  {% endif %}
+{% else %}
+
+{# 运行控制按钮 #}
+<div id="run-control">
+  {% if run and run.status in ('queued', 'running') %}
+    <button class="btn cancel" hx-post="/api/v1/analyses/{{ run.run_id }}/cancel" hx-swap="innerHTML" hx-target="#run-control">取消运行</button>
+  {% else %}
+    <button class="btn" onclick="submitAndRun()">生成主题分析</button>
+  {% endif %}
+</div>
+
+{# 运行状态 + 轮询 #}
+{% if run %}
+<div id="progress-area" class="card progress progress-{{ run.status }}"
+     {% if run.status in ('queued', 'running') %}
+     hx-get="/analyses/{{ run.run_id }}/progress"
+     hx-trigger="every 2s"
+     hx-swap="innerHTML"
+     {% endif %}>
+  {% include 'analysis/_progress.html' %}
+</div>
+
+{# 成功时显示主题 #}
+{% if run.status == 'succeeded' %}
+<div id="themes-area">
+  {% include 'analysis/_themes.html' %}
+</div>
+{% endif %}
+
+{# 覆盖声明 #}
+{% if declarations %}
+<div class="coverage">
+  <strong>覆盖声明</strong>
+  <ul>
+    {% for d in declarations %}
+      <li>{{ d }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endif %}
+
+{# DEV-31 T7：多轮追问问答面板（DEV-37：历史折叠） #}
+{% include 'analysis/_qa_panel.html' %}
+
+{# T4：关键词 & 轻量趋势面板 #}
+{% include 'analysis/_keywords_panel.html' %}
+
+<!-- 热词 TOP + 情绪洞察（DEV-37 从场次详情页迁入） -->
+<div class="card" id="ai-insight-card">
+  <h3>AI 洞察</h3>
+
+  <div class="insight-section">
+    <div class="insight-label">热词 TOP（本地分词，确定性）</div>
+    {% if hotwords %}
+      <div class="hotword-cloud">
+        {% for hw in hotwords %}
+          <span class="hw-item">{{ hw.term }}<span class="hw-count">{{ hw.frequency }} 次</span></span>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">尚未生成（采集停止后自动触发）</div>
+    {% endif %}
+  </div>
+
+  <div class="insight-section">
+    <div class="insight-label">情绪洞察（LLM 单轮总结）</div>
+    {% if insight and not insight.error %}
+      <p>
+        情绪分数: <span class="highlight">{{ "%.2f"|format(insight.sentiment_score) if insight.sentiment_score else "-" }}</span>
+        &nbsp;·&nbsp;
+        {% if insight.sentiment_label == 'positive' %}<span class="gate-badge gate-on">积极</span>
+        {% elif insight.sentiment_label == 'negative' %}<span class="status-badge status-error">消极</span>
+        {% elif insight.sentiment_label == 'mixed' %}<span class="status-badge status-gapped">混合</span>
+        {% elif insight.sentiment_label %}<span class="status-badge status-stopped">{{ insight.sentiment_label }}</span>
+        {% else %}<span class="status-badge status-stopped">未生成</span>{% endif %}
+      </p>
+      {% if insight.summary %}
+        <p class="insight-summary">{{ insight.summary }}</p>
+      {% endif %}
+      {% if insight.highlights %}
+        <div class="insight-highlights">
+          <strong>亮点：</strong>
+          {% for h in insight.highlights %}
+            <span>· {{ h }}</span>
+          {% endfor %}
+        </div>
+      {% endif %}
+      <div class="insight-meta">
+        使用提示词: {{ insight.prompt_id }}@{{ insight.prompt_version }} · 模型: {{ insight.model_id }}
+      </div>
+    {% elif insight and insight.error %}
+      <div class="user-friendly-error">AI 分析暂时不可用，请稍后重试。</div>
+      <div class="internal-error">LLM 错误: {{ insight.error }}</div>
+    {% else %}
+      <div class="empty-state">尚未生成（采集停止后自动触发 AI 分析）</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- DEV-SHARE-01：分享入口卡片（DEV-37 从场次详情页迁入） -->
+<div class="card" id="share-card">
+  <h3>分享</h3>
+  <p class="hint">
+    生成只读分享链接发送给团队成员；链接可随时关闭或刷新（旧链接立即失效）。
+    分享页面只展示已有的评论、热词和 AI 分析结果，不暴露启动令牌和采集控制。
+  </p>
+  <div id="share-panel"
+       hx-get="/sessions/{{ session_id }}/share-panel"
+       hx-trigger="load"
+       hx-target="#share-panel"
+       hx-swap="innerHTML">
+    <div class="empty-state">加载分享状态中...</div>
+  </div>
+</div>
+
+<!-- DEV-ACT-01：行动项卡片（DEV-37 从场次详情页迁入） -->
+<div class="card" id="action-items-card">
+  <h3>行动项</h3>
+  <p class="hint">记录这场直播需要改进的具体动作。支持标记状态、负责人和备注。</p>
+  <div id="action-items-panel"
+       hx-get="/sessions/{{ session_id }}/action-items-panel"
+       hx-trigger="load"
+       hx-target="#action-items-panel"
+       hx-swap="innerHTML">
+    {% include "sessions/_action_items.html" %}
+  </div>
+</div>
+
+{% endif %}
+</main>
+
+<footer class="app-footer">LiveInsight · 直播评论洞察</footer>
+
+<script>
+async function submitAndRun() {
+  {% if model_external %}
+  if (!localStorage.getItem('egress_ack')) {
+    const ok = confirm(
+      '首次分析确认：本次分析会把评论文本发送至模型服务（{{ model_external_name }}）。\n' +
+      '外发范围 = 仅分析所需最小文本，不含整库与个人身份信息。\n\n确认继续？'
+    );
+    if (!ok) return;
+    localStorage.setItem('egress_ack', '1');
+  }
+  {% endif %}
+  const resp = await fetch('/api/v1/analyses/theme', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-Session-Token': '{{ token }}'},
+    body: JSON.stringify({session_id: '{{ session_id }}'})
+  });
+  const data = await resp.json();
+  if (!resp.ok) {
+    alert('提交失败: ' + (data.message || resp.status));
+    return;
+  }
+  location.href = '/analysis?session_id=' + encodeURIComponent('{{ session_id }}') +
+    '&run_id=' + encodeURIComponent(data.run_id);
+}
+</script>
+</body>
+</html>
